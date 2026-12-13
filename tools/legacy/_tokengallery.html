@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>棋子比例尺</title>
+<style>
+  body{margin:0;background:#0d1a1c;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;color:#cfe0da;}
+  .wrap{width:max-content;min-width:1560px;padding:26px 30px 18px;}
+  h1{font-size:17px;letter-spacing:2px;color:#e8d6a8;margin:0 0 4px;font-weight:600;}
+  .sub{font-size:12px;color:#8fa6a1;margin:0 0 20px;}
+  .legend{display:flex;align-items:center;gap:10px;font-size:12px;color:#9fb5ae;margin-bottom:10px;}
+  .swatch{width:34px;height:12px;border-radius:2px;background:#c9a24a;}
+  .row{display:flex;align-items:flex-end;gap:0;height:320px;border-bottom:1px solid #3a5654;}
+  .cell{width:78px;height:78px;position:relative;flex:none;align-self:flex-end;border-left:1px solid #223634;}
+  .cell .grid{position:absolute;inset:auto 0 0 0;height:1px;background:#2c4444;}
+  .figure{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(78px * var(--k));width:auto;filter:contrast(1.04) brightness(1.06) saturate(1.04) drop-shadow(0 4px 7px rgba(0,0,0,.72));}
+  .pc{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:66px;height:66px;border-radius:50%;
+      background:radial-gradient(circle at 34% 28%,#8b7ea0,#3a2e3f 70%);border:2px solid #d9cdf0;
+      box-shadow:0 0 0 3px #0b1416cc,0 3px 6px #000a;display:grid;place-items:center;font-size:15px;color:#f0e8ff;}
+  .labels{display:flex;margin-top:8px;}
+  .labels > div{width:78px;flex:none;text-align:center;font-size:10px;line-height:1.45;color:#9fb5ae;}
+  .labels b{display:block;color:#dbe8e2;font-size:11px;font-weight:600;}
+  .labels i{font-style:normal;color:#c9a24a;}
+  .band{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:11px;color:#7f938e;}
+  .band .k{color:#c9a24a;font-family:monospace;}
+  .note{font-size:12px;line-height:1.9;color:#a9bdb7;margin-top:16px;max-width:1200px;border-left:2px solid #3c5a54;padding-left:12px;}
+  .note b{color:#e8d6a8;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap" style="width:auto">
+  <h1>暮港 · 怪物棋子比例尺</h1>
+  <p class="sub">一格 = 1.5 米（COC）/ 5 尺（D&amp;D）。每只棋子按规则书体型定档，倍率取「放得下、看得清」的折中。</p>
+  <div class="legend"><span class="swatch"></span><span>竖线为格子边界，底边为格子底线；左侧紫色圆形是玩家棋子（调查员）</span></div>
+
+  <div class="row">
+    <div class="cell"><div class="pc">测</div></div>
+    <div class="cell"><img class="figure" style="--k:0.75" src="../../assets/tokens/art2/dnd-wisp.png" alt="鬼火"></div>
+    <div class="cell"><img class="figure" style="--k:1.05" src="../../assets/tokens/art2/coc-custom-4.png" alt="猎犬"></div>
+    <div class="cell"><img class="figure" style="--k:1.05" src="../../assets/tokens/art2/coc-rat.png" alt="鼠怪"></div>
+    <div class="cell"><img class="figure" style="--k:1.05" src="../../assets/tokens/art2/dnd-giant-rat.png" alt="巨鼠"></div>
+    <div class="cell"><img class="figure" style="--k:1.05" src="../../assets/tokens/art2/dnd-goblin.png" alt="哥布林"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-corbitt.png" alt="沃尔特·科尔比特"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-custom-0.png" alt="食尸鬼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-custom-1.png" alt="深潜者"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-custom-2.png" alt="米·戈"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-custom-3.png" alt="教徒"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-hybrid.png" alt="深潜者混血"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-mummy.png" alt="木乃伊"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-officiant.png" alt="司仪"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-thug.png" alt="打手"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-vampire.png" alt="吸血鬼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-werewolf.png" alt="狼人"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-wolf.png" alt="狼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/coc-zombie.png" alt="僵尸"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-bandit.png" alt="强盗"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-bugbear.png" alt="熊地精"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-cult-fanatic.png" alt="狂热教徒"></div>
+  </div>
+  <div class="labels">
+    <div><b>玩家</b><i>0.85 格</i></div>
+    <div><b>鬼火</b><i>tiny 0.75</i></div>
+    <div><b>猎犬</b><i>small 1.05</i></div>
+    <div><b>鼠怪</b><i>small 1.05</i></div>
+    <div><b>巨鼠</b><i>small 1.05</i></div>
+    <div><b>哥布林</b><i>small 1.05</i></div>
+    <div><b>沃尔特·科尔比特</b><i>medium 1.3</i></div>
+    <div><b>食尸鬼</b><i>medium 1.3</i></div>
+    <div><b>深潜者</b><i>medium 1.3</i></div>
+    <div><b>米·戈</b><i>medium 1.3</i></div>
+    <div><b>教徒</b><i>medium 1.3</i></div>
+    <div><b>深潜者混血</b><i>medium 1.3</i></div>
+    <div><b>木乃伊</b><i>medium 1.3</i></div>
+    <div><b>司仪</b><i>medium 1.3</i></div>
+    <div><b>打手</b><i>medium 1.3</i></div>
+    <div><b>吸血鬼</b><i>medium 1.3</i></div>
+    <div><b>狼人</b><i>medium 1.3</i></div>
+    <div><b>狼</b><i>medium 1.3</i></div>
+    <div><b>僵尸</b><i>medium 1.3</i></div>
+    <div><b>强盗</b><i>medium 1.3</i></div>
+    <div><b>熊地精</b><i>medium 1.3</i></div>
+    <div><b>狂热教徒</b><i>medium 1.3</i></div>
+  </div>
+
+  <div class="row">
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-cultist.png" alt="教徒"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-gargoyle.png" alt="石像鬼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-ghoul.png" alt="食尸鬼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-gray-ooze.png" alt="灰泥怪"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-hobgoblin.png" alt="大地精"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-mimic.png" alt="拟身怪"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-orc.png" alt="兽人"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-skeleton.png" alt="骷髅"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-specter.png" alt="幽魂"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-wight.png" alt="尸妖"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-wolf.png" alt="狼"></div>
+    <div class="cell"><img class="figure" style="--k:1.3" src="../../assets/tokens/art2/dnd-zombie.png" alt="僵尸"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/coc-bear.png" alt="黑熊"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/coc-croc.png" alt="尼罗鳄"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/coc-custom-5.png" alt="无形眷族"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/dnd-dire-wolf.png" alt="恐狼"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/dnd-giant-spider.png" alt="巨蜘蛛"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/dnd-ogre.png" alt="食人魔"></div>
+    <div class="cell"><img class="figure" style="--k:1.7" src="../../assets/tokens/art2/dnd-troll.png" alt="巨魔"></div>
+    <div class="cell"><img class="figure" style="--k:2.2" src="../../assets/tokens/art2/coc-shoggoth.png" alt="修格斯"></div>
+  </div>
+  <div class="labels">
+    <div><b>教徒</b><i>medium 1.3</i></div>
+    <div><b>石像鬼</b><i>medium 1.3</i></div>
+    <div><b>食尸鬼</b><i>medium 1.3</i></div>
+    <div><b>灰泥怪</b><i>medium 1.3</i></div>
+    <div><b>大地精</b><i>medium 1.3</i></div>
+    <div><b>拟身怪</b><i>medium 1.3</i></div>
+    <div><b>兽人</b><i>medium 1.3</i></div>
+    <div><b>骷髅</b><i>medium 1.3</i></div>
+    <div><b>幽魂</b><i>medium 1.3</i></div>
+    <div><b>尸妖</b><i>medium 1.3</i></div>
+    <div><b>狼</b><i>medium 1.3</i></div>
+    <div><b>僵尸</b><i>medium 1.3</i></div>
+    <div><b>黑熊</b><i>large 1.7</i></div>
+    <div><b>尼罗鳄</b><i>large 1.7</i></div>
+    <div><b>无形眷族</b><i>large 1.7</i></div>
+    <div><b>恐狼</b><i>large 1.7</i></div>
+    <div><b>巨蜘蛛</b><i>large 1.7</i></div>
+    <div><b>食人魔</b><i>large 1.7</i></div>
+    <div><b>巨魔</b><i>large 1.7</i></div>
+    <div><b>修格斯</b><i>huge 2.2</i></div>
+  </div>
+
+  <div class="band">
+    <span class="k">tiny 0.75</span><span>犬鼠之属，只到膝</span>
+    <span class="k">small 1.05</span><span>比人略矮</span>
+    <span class="k">medium 1.3</span><span>人形体型，高玩家一头</span>
+    <span class="k">large 1.7</span><span>两人高</span>
+    <span class="k">huge 2.2</span><span>压住两格</span>
+  </div>
+
+  <p class="note">
+    <b>为什么不是严格按书：</b>SRD 只给 Tiny/Small/Medium/Large 五档，COC 只给 SIZ 数值，两者都没有规定屏幕尺寸。
+    若严格按 1 格 = 1.5 米换算，SIZ 320 的修格斯应该是 8 格高——房间根本放不下。所以档位照书，倍率收窄到 0.75–2.2 格区间，
+    保证任何一间 6×6 的房间里都能同时站下三只怪和四个调查员。<br>
+    <b>地图放大后：</b>倍率是相对格子算的，格子变大棋子跟着变大，比例不会漂；房间尺寸改的是格数，不该改单格像素。
+  </p>
+</div>
+</body>
+</html>

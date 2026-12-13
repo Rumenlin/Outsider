@@ -1,0 +1,9 @@
+ 'use strict';
+const sources=[
+{title:'克苏鲁的呼唤',url:'https://en.wikisource.org/wiki/Weird_Tales/Volume_11/Issue_2/The_Call_of_Cthulhu',kind:'原著',lesson:'梦境浮雕、警方调查与航海记录相互印证。不同来源逐步形成超出单个证人认知的图景；局部逃脱不能证明威胁被消灭。'},
+{title:'暗夜呢喃',url:'https://en.wikisource.org/wiki/The_Whisperer_in_Darkness',kind:'原著（重点章节1、2、4、6、7、8）',lesson:'信件、照片、录音与现场观察互相验证，也可能被截断或伪造。最后一封信态度突变、声音与面部不一致等异常应允许调查者核查。脑容器、感官接口与伪装不能被简化成人类技术可轻易逆转的手术。'},
+{title:'印斯茅斯的阴霾',url:'https://en.wikisource.org/wiki/The_Shadow_Over_Innsmouth_(1936)/full',kind:'原著',lesson:'经济衰败、外界排斥、旧人口记录、当地证词与家族遗物共同构成证据。个人身世改变了观察者立场；逃离或打击镇上组织并未消除海中的存在。不把原著对族群的偏见作为游戏的事实判断。'},
+{title:'Bits and Pieces',url:'https://www.aintslayednobody.com/episode/bits-and-pieces-call-of-cthulhu-one-shot',kind:'COC实际游玩转录（选读）',lesson:'21:43附近职业经验可免检；30:33附近社交失败后可讨论孤注一掷或另换方法；97:20附近感知结果产生可行动的信息；100:49附近战斗明确反击或闪避。实录裁定不是官方规则，不能照搬所有重复检定。'}];
+const policy='剧本设计要求（属于设计原则，不是COC规则）：每个必需结论至少三条互相独立的证据，分布在至少两个地点；必要线索直接获得，只有有风险的不确定行动才检定。技能成功提供细节或降低代价，失败仍有替代来源或推进路径。证据区分传闻、观察、物证和主持确认事实。NPC提供可利用的动机与资源，不能代替玩家选择。异常先有可检验的具体表现，再揭露其含义；不能用不可名状掩盖因果缺失。神话信息不可由一次医学检定全部识破；人类机构可受欺骗，不是万能阻断按钮。写清当地目标、时限、失败后果与可撤离条件，神话存在未必关心人类伦理。神话、原著细节与原创扩展必须区分。不要复制原著角色与情节。';
+function auditEvidence(rows){if(!Array.isArray(rows)||rows.length<2||rows.length>5)throw Error('需提供2至5个关键结论');for(const r of rows){if(typeof r.conclusion!=='string'||!r.conclusion.trim()||r.conclusion.length>120||!Array.isArray(r.evidence)||r.evidence.length<3||r.evidence.length>5)throw Error('每个关键结论至少三条证据');const places=new Set(),texts=new Set();for(const e of r.evidence){if(!e||typeof e.location!=='string'||!e.location.trim()||e.location.length>80||typeof e.fact!=='string'||!e.fact.trim()||e.fact.length>180||typeof e.fallback!=='string'||!e.fallback.trim()||e.fallback.length>180)throw Error('证据需要地点、事实和失败后续');places.add(e.location.trim());texts.add(e.fact.trim())}if(places.size<2||texts.size<3)throw Error('证据必须独立且跨地点')}return rows;}
+module.exports={sources,policy,auditEvidence};

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="assets/brand/outsider.png"><title>界外 / Outsider · 跑团桌面</title>
+<script>
+/* 入口分流：干净访问 → 世界选择首页；带 ?system= 或 ?room= → 直达桌面 */
+(function(){
+  try{
+    var p = new URLSearchParams(location.search);
+    if(!p.get('system') && !p.get('room')){ location.replace('home.html'); }
+  }catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="styles/base.css"><link rel="stylesheet" href="styles/ui-layout.css">
+<link rel="stylesheet" href="styles/narrative-stage.css"></head>
+<body>
+<div class="app">
+
+  <!-- ===== 顶部栏 ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <img class="outsider-symbol" src="assets/brand/outsider.png" width="39" height="39" alt="">
+      <div class="brand-text">
+        <h1 id="brandTitle">界外</h1>
+        <span class="brand-sub" id="brandSub">OUTSIDER · COC 7th</span>
+      </div>
+    </div>
+    <div class="scene-info">
+      <input id="sceneName" class="scene-name" value="雾镇迷踪" readonly aria-label="当前场景名称" title="随地点切换自动更新" maxlength="24">
+      <span class="scene-tag" id="roundTag">第 1 幕</span>
+    </div>
+    <div class="top-actions">
+      
+      <button class="btn system-switch" id="btnSystem" title="切换规则体系 / 画风">✦ COC 7th ▾</button>
+      <button class="btn btn-ghost" id="btnPlayMode">棋子探索 · 模式</button><button class="btn btn-ghost" id="btnGM" title="切换主持人模式">🎭 <span id="gmLabel">玩家</span></button>
+      
+      
+      <button class="btn btn-ghost btn-drawer" id="btnDrawer" title="骰子与角色详情">🎲</button>
+      
+<details class="ui-menu top-menu"><summary class="btn btn-ghost">更多</summary><div class="menu-content"><button class="btn" id="btnHostMode">主持方式</button><button class="btn roster-entry" id="btnRoster">角色</button><button class="btn btn-ghost" id="btnHome" title="返回世界选择首页">⌂ 首页</button><button class="btn btn-ghost" id="btnExport" title="导出 / 导入存档与日志">导出 / 导入</button><button class="btn btn-ghost" id="btnReset" title="重置数据">重置数据</button><a class="btn btn-ghost" href="rules-guide.html" target="_blank" rel="noopener">📖 规则速查</a><button class="btn btn-primary" id="btnHelp">使用手册</button></div></details>
+    </div>
+  </header>
+
+  <!-- ===== 主体 ===== -->
+  <main class="workspace">
+
+    <!-- 左栏：角色卡 -->
+    <aside class="panel characters-panel">
+      <div class="panel-head">
+        <h2 id="charListTitle">调查员</h2>
+        <button class="icon-btn" id="btnAddChar" title="新建角色">＋</button>
+      </div>
+      <div class="char-list" id="charList"></div>
+      <div class="panel-foot">
+        <span id="charCount">0 名调查员</span>
+      </div>
+    </aside>
+
+    <!-- 中栏：工作区 -->
+    <section class="main-stage">
+      <nav class="tabs">
+        <button class="tab active" data-tab="map">🗺️ 探索地图</button>
+        <button class="tab" data-tab="table">💬 聊天与记录</button>
+        <button class="tab" data-tab="log">📜 完整日志</button>
+        <button class="tab" data-tab="gm" data-gm="1" style="display:none">👁️ 主持助手</button>
+      </nav>
+
+      <!-- 桌面 Tab -->
+      <div class="tab-content" id="tab-table">
+        <section id="narrativePanel" hidden>
+ <div class="narrative-heading">
+  <div class="narrative-title"><span class="section-eyebrow">当前场景</span><strong id="narrativeScene"></strong></div>
+  <div class="narrative-primary"><button class="btn" id="narrativeScript">调查委托</button><button class="btn btn-primary" data-gm="1" id="narrativeCheck">提出检定</button></div>
+ </div>
+ <div class="narrative-utilities"><button class="btn btn-ghost" id="narrativeBag">背包</button><button class="btn btn-ghost" id="narrativeRecords">调查记录</button><details class="ui-menu" data-gm="1"><summary class="btn btn-ghost">主持工具</summary><div class="menu-content"><button class="btn" id="narrativeGiveItem">发放与管理物品</button><button class="btn" id="narrativeAbilities">规则能力</button><button class="btn" id="narrativeTravel">切换地点</button></div></details></div>
+ <p id="narrativeHint" role="status"></p><section id="narrativeEncounters" hidden aria-label="当前遭遇"></section>
+</section><div class="chat-search" id="chatSearch">
+          <input id="chatSearchInput" placeholder="搜索聊天记录…（回车下一条，Esc 关闭）" autocomplete="off">
+          <span class="cs-count" id="chatSearchCount">0/0</span>
+          <button class="icon-btn" id="chatSearchPrev" title="上一条">↑</button>
+          <button class="icon-btn" id="chatSearchNext" title="下一条">↓</button>
+          <button class="icon-btn" id="chatSearchClose" title="关闭搜索">✕</button>
+        </div>
+        <div class="chat-area" id="chatArea"></div>
+        <div class="compose">
+          <details class="ui-menu compose-shortcuts"><summary>快捷命令</summary><div class="compose-tools menu-content">
+            <button class="chip" data-insert="/roll 1d100">快捷掷骰</button>
+            <button class="chip" data-insert="/cc ">技能检定</button>
+            <button class="chip" data-insert="/desc ">旁白描写</button>
+            <button class="chip" data-insert="/whisper ">暗语</button>
+            <button class="chip" data-insert="/san 1/1D6">理智检定</button>
+            <button class="chip" data-exploration-only data-insert="/hp " title="改场上棋子血量：/hp 食尸鬼 -5">血量</button>
+            <button class="chip chip-danger" data-gm="1" id="btnClearChat" title="清空聊天与投骰记录（日志保留）">清空聊天</button>
+          </div></details>
+          <div id="checkPreview" hidden><span aria-live="polite"></span><label><input type="checkbox" id="skipCheck">仅发文字</label></div>
+          <div class="compose-input">
+            <input id="chatInput" placeholder="发言或补充细节，如「我检查桌底的血迹」" autocomplete="off">
+            <button class="btn btn-primary" id="btnSend">发送 ↵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 地图 Tab -->
+      <div class="tab-content active" id="tab-map">
+        <div class="map-toolbar">
+          <div class="map-tools"><button class="tool" id="btnMapChat" aria-expanded="true">队伍交流 <span id="mapChatUnread" hidden></span></button>
+            <button class="tool" data-tool="ping" title="向队友指示位置">📍 指示</button><button class="tool active" data-tool="move" title="移动棋子">✥ 移动</button>
+            <button class="tool" data-tool="token" title="放置自己的棋子">⬤ 棋子</button>
+            <button class="tool" data-tool="npc" id="btnMonster" data-gm="1" title="放置怪物 / NPC 棋子">👹 怪物</button>
+            
+            
+            
+            <button class="tool tool-sep" id="btnCombat" data-gm="1" title="血量 · 先攻 · 战斗轮次">⚔ 战斗</button>
+            <button class="tool tool-sep" id="btnSceneTravel" data-gm="1" title="按小镇路线切换地点">🧭 地点</button>
+<details class="ui-menu map-more" data-gm="1"><summary class="tool">地图工具</summary><div class="menu-content"><button class="tool" id="openBestiary" data-gm="1">怪物图录</button><button class="tool tool-sep" id="btnMapBg" data-gm="1" title="换一张地图底图">🗺 底图</button><button class="btn btn-ghost" id="btnFog" data-gm="1" title="开关探索迷雾">🌫 迷雾</button><button class="btn btn-ghost" id="btnRevealAll" data-gm="1" title="把整张地图都揭示出来">👁 全揭</button><button class="btn btn-ghost" id="btnUndo" data-gm="1" title="撤销地图操作（Ctrl+Z）">↶ 撤销</button><button class="btn btn-ghost" id="btnRedo" data-gm="1" title="重做（Ctrl+Shift+Z）">↷</button><button class="btn btn-ghost" id="btnClearMap" data-gm="1">清空</button><button class="tool" data-gm="1" data-tool="reveal" title="揭示迷雾（Shift+点击范围更大）">🕯 揭示</button><button class="tool" data-gm="1" data-tool="mark" title="标记格子">✖ 标记</button><button class="tool" data-gm="1" data-tool="erase" title="擦除">⌫ 擦除</button><label data-gm="1">网格 <input type="number" id="gridSize" value="20" min="8" max="60" style="width:56px"></label></div></details>          </div>
+          <div class="map-settings">
+            
+            
+            <div class="map-zoom">
+              <button class="tool" id="btnZoomOut" title="缩小（滚轮）">−</button>
+              <span id="zoomLabel">100%</span>
+              <button class="tool" id="btnZoomIn" title="放大（滚轮）">＋</button>
+              <button class="tool" id="btnLocateToken" title="定位自己选中的角色棋子">◎ 我的棋子</button><button class="tool" id="mapStyle" hidden>像素</button><button class="tool" id="btnZoomFit" title="缩放到铺满视野">适应</button>
+            </div>
+            
+            
+            
+            
+          </div>
+        </div>
+        <div class="init-bar" id="initBar" style="display:none"></div>
+        <div id="fieldBar"></div><div id="fieldFeedback" role="status" hidden></div><div class="map-play-area"><div class="map-wrap">
+          <div class="map-grid" id="mapGrid"></div>
+        </div><aside class="map-chat-dock" id="mapChatDock" aria-label="队伍交流"><div class="map-chat-head"><strong>队伍交流</strong><div><button class="icon-btn" id="btnMapChatSearch" title="搜索交流记录" aria-label="搜索交流记录">⌕</button><button class="btn btn-ghost" id="btnMapChatClose">收起</button></div></div><div id="mapChatContent"></div></aside></div>
+        <div class="map-hint">
+          <span>拖动空白处平移 · 滚轮缩放 · 拖动棋子预览路线 · 战斗中按回合移动</span>
+          <span id="mapCursor"></span>
+        </div>
+      </div>
+
+      <!-- 日志 Tab -->
+      <div class="tab-content" id="tab-log">
+        <div class="log-toolbar">
+          <div>
+            <h2>完整战斗与剧情日志</h2>
+            <span class="muted" id="logStats">共 0 条记录</span>
+          </div>
+          <div>
+            <input id="logFilter" class="log-filter" placeholder="筛选日志…" autocomplete="off">
+            <button class="btn btn-ghost" id="btnCopyLog">复制文本</button>
+            <button class="btn btn-primary" id="btnDownloadLog">下载 .txt</button>
+          </div>
+        </div>
+        <div class="log-view" id="logView"></div>
+      </div>
+
+      <!-- 主持助手 Tab -->
+      <div class="tab-content" id="tab-gm">
+        <div class="gm-panel">
+          <div class="gm-card">
+            <h3>🎭 AI 主持 · DeepSeek V3</h3><p class="muted" id="gmAIStatus" role="status">正在检查主持服务…</p>
+            <p class="muted">设定本幕基调，掷骰与事件会据此生成旁白。</p>
+            <label class="field">场景主题<input id="gmTheme" value="浓雾笼罩的废弃小镇" placeholder="如：暴雨中的废弃医院"></label>
+            <label class="field">氛围基调<select id="gmTone">
+              <option value="eerie">诡异 · 压抑</option>
+              <option value="horror">恐怖 · 绝望</option>
+              <option value="mystery">悬疑 · 克制</option>
+              <option value="action">紧张 · 动作</option>
+            </select></label>
+            <button class="btn btn-primary" id="btnGenScene">生成场景旁白</button>
+          </div>
+          <div class="gm-card">
+            <h3>🎲 随机事件</h3>
+            <p class="muted">卡壳时投一条事件推进剧情。</p>
+            <button class="btn btn-ghost" id="btnGenEvent">推进剧情 / 安排事件</button>
+            <label class="field"><input type="checkbox" id="autoGM"> 房间 AI 主持：服务器响应所有玩家行动（主持页面可关闭）</label><label class="field"><input type="checkbox" id="allowAIEncounters" checked> 允许 AI 在玩家行动后安排遭遇（使用怪物库，最多3只）</label><label class="field"><input type="checkbox" id="allowAITravel" checked> 允许 AI 根据玩家明确意图切换相连地点</label><button class="btn btn-ghost" id="btnGenClue">抽取线索</button>
+            <div class="gm-output" id="gmOutput">主持助手的输出会显示在这里，并可一键发送到聊天。</div>
+            <button class="btn btn-primary" id="btnSendGM">发送到聊天</button>
+          </div>
+          <div class="gm-card">
+            <h3>📒 主持人笔记</h3><button class="btn btn-ghost" id="btnGMPrep">主持准备 · 地点 / NPC / 线索</button>
+            <textarea id="gmNotes" class="gm-notes" placeholder="记录线索、NPC、伏笔… 自动保存"></textarea>
+            <span class="muted">自动保存在本地</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右栏：骰子 + 角色详情 -->
+    <aside class="panel side-panel">
+      <section id="actionDesk" hidden></section>
+      <form id="fieldAsk" hidden>
+        <label for="askText">现场调查</label>
+        <section id="conversation" role="log" aria-live="polite" hidden></section>
+        <div><input id="askText" maxlength="120" autocomplete="off" placeholder="这串印子是什么形状？"><button class="btn btn-primary">调查</button></div>
+        <output id="askReply" aria-live="polite"></output>
+      </form>
+      <div class="dice-section">
+        <div class="panel-head"><h2>骰子</h2><div class="head-right"><button type="button" class="icon-btn" id="diceMotion" title="切换骰子动画" aria-label="骰子动画">动画</button><span class="muted" id="diceModeLabel">公开</span><button class="icon-btn" id="btnDiceHistory" title="最近投骰：点一条即可重投">🕘</button></div></div>
+        <label class="toggle-row" data-exploration-only title="明确行动自动检定；提问、否定、计划、旁白和日常移动不会投骰"><input type="checkbox" id="autoCheck"> 行动自动检定</label>
+        <div class="dice-result" id="diceResult" aria-live="polite">点击地图目标选择行动<br>需要检定时自动掷骰</div>
+        <details class="dice-options" id="diceOptions"><summary>手动检定设置</summary><div class="dice-adv-row" id="diceAdvRow"></div>
+        <div class="dice-dc-row" id="diceDcRow"></div>
+        <label class="toggle-row"><input type="checkbox" id="secretRoll"> 暗骰（仅自己可见）</label>
+        </details><details class="manualDice"><summary>手动掷骰 · 骰式与重投</summary>
+        <div class="dice-smart">
+          <input id="diceExpr" placeholder="输入骰式，如 2d6+3" autocomplete="off">
+          <button class="btn btn-primary" id="btnRollExpr" title="投掷（回车）">掷</button>
+        </div>
+        <div class="dice-hint" id="diceHint">聊天框里直接打骰式也能投，如 <code>2d6+3</code></div>
+        <div class="dice-main-row">
+          <button class="die die-main" id="dieMain" data-expr="1d100"><span class="die-main-face">d100</span><span class="die-main-label">一键主骰</span></button>
+          <button class="btn btn-ghost btn-reroll" id="btnReroll" title="重投上一次骰式">↻ 再投</button>
+        </div>
+        <div class="dice-quick" id="diceQuick"></div>
+        </details>
+      </div>
+
+      <div class="char-detail-section">
+        <div class="panel-head"><h2>角色详情</h2></div>
+        <div id="charDetail" class="char-detail-empty">选择或新建一名调查员</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ===== 弹窗 ===== -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">标题</h2>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="rules-data.js"></script>
+<script src="monster-data.js"></script>
+<script src="bestiary.js"></script>
+<script src="token-size.js"></script>
+<script src="coc-index.js"></script>
+<script src="rules-engine.js"></script>
+<script src="dice-intent.js"></script>
+<script src="map-library.js"></script>
+<script src="town-atlas.js"></script>
+<script src="magic.js"></script>
+<script src="exploration.js"></script>
+<script src="dice-motion.js"></script>
+
+<script src="pixel-engine/pixel.js"></script>
+<script src="pixel-engine/tiles.js"></script>
+<script src="pixel-engine/props.js"></script>
+<script src="pixel-engine/sprites.js"></script>
+<script src="pixel-engine/lighting.js"></script>
+<script src="pixel-engine/map-adapter.js"></script>
+<script src="pixel-engine/renderer.js"></script>
+<script src="pixel-engine/desktop.js"></script>
+<script src="play-mode.js"></script><script src="narrative-flow.js"></script>
+<script src="src/shared/state-sync.js"></script><script src="src/narrative/gm-inventory.js"></script><script src="src/narrative/battle.js"></script><script src="app.js"></script>
+<script src="src/shared/wait-room.js"></script><script src="src/shared/room-sharing.js"></script><script src="online.js"></script><script src="src/narrative/stage-catalog.js"></script><script src="src/narrative/stage-modules.js"></script><script src="src/narrative/stage-model.js"></script><script src="src/narrative/narrative-stage.js"></script>
+</body>
+</html>

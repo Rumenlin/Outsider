@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<script>
+// Only explicit development sessions use the standalone renderer.
+const params = new URLSearchParams(location.search);
+if (params.get('dev') !== '1' && window.self === window.top) {
+  const desktop = new URL('index.html', location.href);
+  for (const key of ['system','room']) {
+    if (params.get(key)) desktop.searchParams.set(key, params.get(key));
+  }
+  if (!desktop.search) desktop.searchParams.set('system', 'coc');
+  desktop.hash = location.hash;
+  location.replace(desktop.href);
+}
+</script>
+<link rel="icon" type="image/png" href="assets/brand/outsider.png"><title>界外 / Outsider · 暮港 · 像素地图试玩</title>
+<style>
+  :root{
+    --bg:#0a0908; --panel:#15120f; --panel2:#1c1815; --line:#2e2721;
+    --ink:#e3dbcd; --dim:#a49a8b; --gold:#d4b06a; --gold-d:#9c8048;
+    --serif:Georgia,"Songti SC","SimSun",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.65 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --lw:236px; --rw:264px;
+    display:grid; grid-template-rows:58px 1fr 34px;
+    grid-template-columns:var(--lw) 1fr var(--rw);
+    grid-template-areas:"top top top" "left stage right" "foot foot foot";
+    height:100vh;
+  }
+  /* 顶栏 */
+  .top{grid-area:top;display:flex;align-items:center;gap:20px;padding:0 18px;
+    background:linear-gradient(180deg,#1a1512,#12100d);border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:21px;letter-spacing:3px;color:#f0e6d2}
+  .brand i{color:var(--gold);font-style:normal;margin-right:8px;font-size:20px}
+  .sub{font-size:11px;letter-spacing:2px;color:var(--gold);opacity:.85;margin-top:-1px}
+  .scene{flex:1;text-align:center;font-family:var(--serif);font-size:19px;letter-spacing:2px;color:#f0e2c4}
+  .seedbox{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim)}
+  .seedbox input{width:170px;background:#0e0c0a;border:1px solid var(--line);color:var(--ink);
+    padding:6px 9px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;letter-spacing:.5px}
+  .btn{background:#241e18;border:1px solid #453a30;color:#d8ccb4;padding:6px 11px;cursor:pointer;
+    font-size:13px;letter-spacing:1px;transition:.15s}
+  .btn:hover{background:#2e251d;border-color:var(--gold-d);color:#e6dcc4}
+  .btn.on{background:#2c2318;border-color:var(--gold);color:var(--gold)}
+  .camtools{display:flex;gap:5px;align-items:center}
+  .camtools .sep{width:1px;height:18px;background:#2e2721;margin:0 4px}
+  .camtools .btn{padding:5px 10px}
+
+  /* 左栏 */
+  .left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px}
+  .sect{font-size:12px;letter-spacing:2px;color:var(--gold);margin:16px 0 9px;border-bottom:1px solid var(--line);padding-bottom:6px;opacity:.95}
+  .sect:first-child{margin-top:0}
+  .node{display:flex;align-items:center;gap:8px;padding:7px 9px;cursor:pointer;border:1px solid transparent;
+    color:#c6bcab;font-size:14px;letter-spacing:.5px}
+  .node:hover{background:#1e1a16;color:#ded2b8}
+  .node.on{background:#241d15;border-color:#4a3c26;color:#e8dcc0}
+  .node em{width:6px;height:6px;background:#3f3428;border-radius:50%;flex:none}
+  .node.on em{background:var(--gold);box-shadow:0 0 6px var(--gold-d)}
+  .node small{margin-left:auto;color:#7d7466;font-size:11.5px}
+  .layer{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:14px;color:#bdb3a1}
+  .layer input{accent-color:var(--gold)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;max-height:230px;overflow:auto}
+  .chip{font-size:12px;padding:3px 7px;background:#1f1b16;border:1px solid #332b23;color:#a89e8e;cursor:pointer}
+  .chip:hover{border-color:var(--gold-d);color:#d8ccb4}
+
+  /* 舞台 */
+  .stage{grid-area:stage;position:relative;overflow:hidden;background:#070605}
+  canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:default}
+  .hint{position:absolute;left:16px;bottom:14px;font-size:13px;color:#a9a08e;letter-spacing:.4px;
+    background:rgba(10,9,8,.82);padding:6px 12px;border:1px solid #2a231c;pointer-events:none}
+  .badge{position:absolute;right:14px;top:12px;display:flex;gap:8px;pointer-events:none}
+  .badge span{background:rgba(10,9,8,.86);border:1px solid #332b23;color:#c0b6a4;font-size:12.5px;
+    letter-spacing:1px;padding:4px 10px}
+
+  body.hide-left{--lw:0px}
+  body.hide-right{--rw:0px}
+  body.hide-left .left,body.hide-right .right{display:none}
+  body.immersive{grid-template-rows:0 1fr 0}
+  body.immersive .top,body.immersive .foot{display:none}
+  /* 玩家视角：不暴露场景清单、种子、调试参数 */
+  body:not(.gm) #map-list,body:not(.gm) #world-meta,body:not(.gm) .seedbox,
+  body:not(.gm) .gm-only,body:not(.gm) #seed{display:none}
+  body.gm .seedbox{display:flex}
+  /* 昼夜/年代属于世界参数：正式模式只由世界状态提供，界面不提供切换 */
+  body:not(.demo):not(.gm) .demo-only{display:none}
+
+  /* 画布边缘把手：折叠后仍能拉回来，不占地图宽度 */
+  .edge{position:absolute;top:50%;transform:translateY(-50%);width:14px;height:74px;
+    background:rgba(12,10,9,.72);border:1px solid #322a22;color:#8d8474;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    font-size:12px;letter-spacing:0;z-index:5;opacity:0;transition:opacity .15s}
+  .stage:hover .edge{opacity:.85}
+  .edge:hover{color:var(--gold);border-color:var(--gold-d);opacity:1}
+  .edge.l{left:0;border-left:none;border-radius:0 3px 3px 0}
+  .edge.r{right:0;border-right:none;border-radius:3px 0 0 3px}
+
+  /* 右栏 */
+  .right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto}
+  #log div{padding:6px 0;border-bottom:1px dashed #2a241d;font-size:13.5px;color:#c2b8a6;line-height:1.55}
+  #log div:first-child{color:#d8ccb4}
+  .meta{font-size:13px;color:#a2988a;line-height:1.95}
+  .meta b{color:#d0bf9d;font-weight:400}
+
+  /* 底栏 */
+  .foot{grid-area:foot;display:flex;align-items:center;gap:18px;padding:0 18px;
+    background:#12100d;border-top:1px solid var(--line);font-size:12.5px;color:#93897a}
+  .foot kbd{background:#221d17;border:1px solid #3a3028;padding:2px 6px;font-family:inherit;color:#c8b894;font-size:11.5px}
+</style>
+</head>
+<body class="hide-right">
+  <div class="top">
+    <div>
+      <div class="brand"><img src="assets/brand/outsider.png" width="30" height="30" alt=""> 界外 · 像素试玩</div>
+      <div class="sub">ESSEX COUNTY · 1926</div>
+    </div>
+    <div class="scene" id="scene">—</div>
+    <div class="camtools">
+      <button class="btn" data-cam="fit">全图</button>
+      <button class="btn on" data-cam="explore">探索</button>
+      <button class="btn" data-cam="zoom">局部</button>
+      <span class="sep"></span>
+      <button class="btn" id="follow-btn">跟随</button>
+      <span class="sep"></span>
+      <button class="btn" id="tg-left">左栏</button>
+      <button class="btn" id="tg-right">右栏</button>
+      <button class="btn" id="tg-imm">沉浸</button>
+      <span class="sep"></span>
+      <button class="btn" id="tg-gm">主持人</button>
+      <span class="sep"></span>
+      <button class="btn on demo-only" data-tod="day">白天</button>
+      <button class="btn demo-only" data-tod="dusk">黄昏</button>
+      <button class="btn demo-only" data-tod="night">夜晚</button>
+    </div>
+    <div class="seedbox">
+      <span>世界种子</span>
+      <input id="seed" spellcheck="false">
+      <button class="btn" id="rand">随机</button>
+    </div>
+  </div>
+
+  <aside class="left">
+    <div class="sect gm-only">场景 <span style="opacity:.6">（调试/演示）</span></div>
+    <div id="map-list">
+      <div class="node on" data-map="forestHouse"><em></em>林间住宅<small>48×36</small></div>
+      <div class="node" data-map="basement"><em></em>住宅地窖<small>20×14</small></div>
+      <div class="node" data-map="forest"><em></em>黑松林<small>80×80</small></div>
+      <div class="node" data-map="cabin"><em></em>林间小屋<small>24×16</small></div>
+      <div class="node" data-map="cemetery"><em></em>镇立墓园<small>48×40</small></div>
+      <div class="node" data-map="tomb"><em></em>家族陵墓<small>22×16</small></div>
+      <div class="node" data-map="crypt"><em></em>地下墓室<small>30×22</small></div>
+      <div class="node" data-map="caretaker"><em></em>守墓人小屋<small>14×11</small></div>
+      <div class="node" data-map="toolshed"><em></em>工具棚<small>12×10</small></div>
+    </div>
+
+    <div class="sect">图层</div>
+    <label class="layer"><input type="checkbox" id="layer-light" checked>光照与视野</label>
+    <label class="layer"><input type="checkbox" id="layer-fog">战争迷雾（默认整图可见）</label>
+    <label class="layer"><input type="checkbox" id="layer-grid">网格线</label>
+
+    <div class="sect gm-only">世界</div>
+    <div class="meta" id="world-meta">—</div>
+
+    <div class="sect">附近物件 <span style="color:#4e463c;letter-spacing:0">（点击跳转）</span></div>
+    <div class="chips" id="layer-list"></div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="stage"></canvas>
+    <div class="badge"><span id="mode">探索 · 自由</span><span id="pos">—</span><span id="zoom">32px/格</span></div>
+    <div class="hint">左键点击移动 · 拖动平移 · 滚轮缩放 · 点击门/家具交互 · 中键拖动</div>
+    <div class="edge l" id="edge-l" title="展开左栏">›</div>
+    <div class="edge r" id="edge-r" title="展开右栏">‹</div>
+  </main>
+
+  <aside class="right">
+    <div class="sect">调查记录</div>
+    <div id="log"></div>
+    <div class="sect" style="margin-top:18px">操作</div>
+    <div class="meta">
+      <div><b>WASD</b> 逐格移动</div>
+      <div><b>0/1/2</b> 全图 / 探索 / 局部</div>
+      <div><b>F</b> 跟随自己 · <b>G</b> 网格</div>
+      <div>镜头独立于角色，可自由拖动观察全图</div>
+    </div>
+    <button class="btn" id="center" style="width:100%;margin-top:12px">回到角色</button>
+  </aside>
+
+  <div class="foot">
+    <span>像素地图 · 展示世界状态；规则、检定与剧情由原有系统结算</span>
+    <span style="margin-left:auto" id="mode-note">—</span>
+  </div>
+
+<script src="pixel-engine/pixel.js"></script>
+<script src="pixel-engine/tiles.js"></script>
+<script src="pixel-engine/props.js"></script>
+<script src="pixel-engine/sprites.js"></script>
+<script src="pixel-engine/scenes.js"></script>
+<script src="pixel-engine/lighting.js"></script>
+<script src="pixel-engine/session.js"></script>
+<script src="pixel-engine/actions.js"></script>
+<script src="pixel-engine/map-adapter.js"></script>
+<script src="pixel-engine/demo-data.js"></script>
+<script src="pixel-engine/renderer.js"></script>
+<script src="pixel-engine/app.js"></script>
+</body>
+</html>

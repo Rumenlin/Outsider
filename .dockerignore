@@ -1,0 +1,16 @@
+.git
+**/node_modules
+server/data
+**/*.local.*
+**/.env*
+**/*.key
+**/*.pem
+**/*.pfx
+**/*.log
+**/*.zip
+_backup*
+work
+tests
+tools
+
+.hosting

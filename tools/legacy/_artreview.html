@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+body{margin:0;background:#080b0d;font-family:"Microsoft YaHei",sans-serif;color:#b9c7c2}
+h1{font-size:16px;font-weight:400;letter-spacing:.1em;margin:18px 22px 4px;color:#d6c39a}
+p{margin:0 22px 12px;font-size:12px;color:#7e8d88}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:6px 22px 26px}
+figure{margin:0;background:radial-gradient(circle at 50% 38%,#16201f,#070a0a 72%);border:1px solid #1e2b2a;border-radius:10px;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+figure img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover}
+figcaption{display:flex;justify-content:space-between;font-size:11px;padding:6px 8px;background:#0c1214;border-top:1px solid #1a2524}
+figcaption b{font-weight:500;color:#d8c8a2}
+figcaption span{color:#6a7a76}
+</style></head><body>
+<h1>新增怪物立绘 · 厚涂暗黑风格</h1>
+<p>13 张 · 与首页设定图同一画风；右下角为生成器水印，正式接入时会裁掉</p>
+<div class="grid" id="g"></div>
+<script>
+const list=[
+ ['coc-shoggoth','修格斯','首领 · 48HP'],
+ ['dnd-specter','幽魂','SRD · 22HP'],
+ ['dnd-gargoyle','石像鬼','SRD · 52HP · AC15'],
+ ['dnd-wisp','鬼火','SRD · 22HP · AC19'],
+ ['coc-officiant','司仪','结社主持 · 11HP'],
+ ['coc-thug','打手','私酒帮 · 12HP'],
+ ['dnd-orc','兽人','SRD · 15HP'],
+ ['dnd-hobgoblin','大地精','SRD · 11HP · AC18'],
+ ['dnd-bugbear','熊地精','SRD · 27HP'],
+ ['dnd-dire-wolf','恐狼','SRD · 37HP'],
+ ['dnd-mimic','拟身怪','SRD · 58HP'],
+ ['dnd-giant-rat','巨鼠','SRD · 7HP'],
+ ['dnd-gray-ooze','灰泥怪','SRD · 22HP']
+];
+document.getElementById('g').innerHTML=list.map(([id,n,meta])=>
+ `<figure><img src="../../assets/tokens/art/${id}.png" alt="${n}"><figcaption><b>${n}</b><span>${meta}</span></figcaption></figure>`).join('');
+</script></body></html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>第三阶段验收 · 摄像机修复 / 美术与结构</title>
+<style>
+  :root{
+    --bg:#12100d; --panel:#181512; --line:#2c2620; --ink:#ddd5c7; --dim:#9c9384;
+    --gold:#c9a45e; --gold-d:#8a7040; --ok:#7fa86a; --warn:#c08a4a;
+    --serif:Georgia,"Songti SC","Source Han Serif SC",serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14.5px/1.75 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:26px 40px 18px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#1b1713,#12100d)}
+  h1{font:600 24px/1.3 var(--serif);letter-spacing:3px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13px;letter-spacing:1px}
+  main{max-width:1180px;margin:0 auto;padding:0 40px 70px}
+  h2{font:600 18px/1.4 var(--serif);letter-spacing:2px;color:#f0e6d2;
+    margin:42px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font:600 15px/1.4 var(--serif);color:var(--gold);margin:24px 0 8px;letter-spacing:1px}
+  p{margin:10px 0}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;
+    background:#1d1915;border:1px solid #2e2822;padding:1px 5px;color:#cbb98e}
+  pre{background:#16130f;border:1px solid var(--line);padding:12px 14px;overflow:auto;
+    font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;color:#bdb3a1}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #241f1a}
+  th{color:var(--gold);font-weight:500;font-size:12.5px;letter-spacing:1px}
+  td.ok{color:var(--ok)}
+  .badge{display:inline-block;font-size:11.5px;padding:1px 8px;border:1px solid var(--gold-d);
+    color:var(--gold);letter-spacing:1px;margin-left:8px;vertical-align:middle}
+  .grid{display:grid;gap:14px;margin:16px 0}
+  .g2{grid-template-columns:1fr 1fr}
+  figure{margin:0;background:var(--panel);border:1px solid var(--line)}
+  figure img{display:block;width:100%;height:auto;image-rendering:auto}
+  figcaption{padding:8px 12px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line)}
+  figcaption b{color:#c9bfae;font-weight:500}
+  .note{background:#17130f;border-left:2px solid var(--gold-d);padding:10px 16px;color:#c3b9a7;
+    font-size:13.5px;margin:14px 0}
+  ul{margin:8px 0 8px 4px;padding-left:18px}
+  li{margin:5px 0;color:#c8bfae}
+  li b{color:#e8dcc4;font-weight:500}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .kpi{display:flex;gap:26px;flex-wrap:wrap;margin:16px 0}
+  .kpi div{border-left:2px solid var(--gold-d);padding-left:12px}
+  .kpi b{display:block;font:600 22px/1.2 var(--serif);color:#eaddc4}
+  .kpi span{font-size:12px;color:var(--dim);letter-spacing:1px}
+</style>
+</head>
+<body>
+<header>
+  <h1>第三阶段验收 · 摄像机 / 美术 / 结构</h1>
+  <div class="sub">D:\Outsider · pixel-engine · 2026-12-13</div>
+</header>
+<main>
+
+<h2>一、摄像机：全图模式不再裁切 <span class="badge">已修复</span></h2>
+<p>你定位的位置是对的，但根因不止一处。缩放倍率被<strong>三个地方同时抬了下限</strong>，任何一处都会让
+<code>cam.scale</code> 永远回不到 1 以下：</p>
+<table>
+  <tr><th>位置</th><th>原代码</th><th>后果</th></tr>
+  <tr><td><code>snapScale()</code></td><td><code>Math.max(1, Math.round(s*DPR))</code></td><td>0.85 被抬成 1 → 32px/格</td></tr>
+  <tr><td><code>defaultScale()</code></td><td><code>snapScale(Math.max(1, base))</code></td><td>探索模式最小也是 1×</td></tr>
+  <tr><td><code>zoomAt()</code> 下限</td><td><code>Math.max(1/DPR, fit*0.9)</code></td><td>滚轮缩不下去</td></tr>
+  <tr><td><code>render()</code></td><td><code>const dev = Math.max(1, Math.round(...))</code></td><td>即使 cam 变小，绘制仍按 ≥1× 走</td></tr>
+</table>
+<p>现在所有缩放都走同一个入口 <code>devOf()</code>，规则只有一条：</p>
+<pre>dev = floor(scale * DPR * 100) / 100     // 1/100 设备像素步长，向下取整
+cam.x / cam.y 量化到 1/dev 个源像素      // 亚像素抖动由位置量化吸收</pre>
+<ul>
+  <li>向下取整保证<strong>量化后的倍率永远 ≤ 请求值</strong>，所以「全图」不可能溢出视口。</li>
+  <li>1/100 步长让滚轮保持连续（不会卡在 1×），相邻两档像素宽度差 &lt;0.5px。</li>
+  <li>相机、渲染、鼠标反算、光照、点击判定现在共用 <code>state.cam.scale</code> 与 <code>devOf()</code>，不再各算一套。</li>
+</ul>
+
+<h3>实测数据（自动脚本读取运行时相机状态，不是靠肉眼）</h3>
+<table>
+  <tr><th>视口</th><th>DPR</th><th>全图 px/格</th><th>整图可见</th><th>居中偏差</th><th>点击取格偏差</th></tr>
+  <tr><td>1920×1080</td><td>1</td><td>26.88</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>1920×1080</td><td>1.25</td><td>26.88</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>1920×1080</td><td>2</td><td>26.88</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>1440×900</td><td>1.5</td><td>21.97</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>1366×768</td><td>1</td><td>18.24</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>1366×768</td><td>2</td><td>18.40</td><td class="ok">是</td><td>0, 0</td><td>0, 0</td></tr>
+  <tr><td>80×80 黑松林</td><td>1</td><td>12.16</td><td class="ok">是</td><td>0, 0</td><td>—</td></tr>
+</table>
+<div class="note">1366 宽下 18.24px/格 正好是你截图里显示的那个数值——区别是现在它<b>真的</b>按 18px 绘制，
+整张 48×36 完整落在视口里，不再按 32px 画再裁掉一半。</div>
+
+<div class="grid g2">
+  <figure><img src="00_before.png" alt="优化前"><figcaption><b>修复前</b>：点全图仍按 ~32px 绘制，地图被裁切，四周大片黑</figcaption></figure>
+  <figure><img src="01_fit_day.png" alt="修复后"><figcaption><b>修复后</b>：整图完整、居中，26.88px/格</figcaption></figure>
+</div>
+<div class="grid g2">
+  <figure><img src="1366/a_fit.png" alt="1366 全图"><figcaption><b>1366×768 全图</b>：18.24px/格，窄屏自动收起左栏</figcaption></figure>
+  <figure><img src="16_forest80_fit.png" alt="80×80"><figcaption><b>80×80 黑松林全图</b>：12.16px/格，完整可见</figcaption></figure>
+</div>
+
+<h2>二、地图界面：面板可折叠，玩家视角不剧透</h2>
+<ul>
+  <li>左右面板<strong>独立折叠</strong>，画布边缘有把手；「沉浸」隐藏顶栏与底栏，地图接近全屏。</li>
+  <li>折叠/展开<strong>不重置视角</strong>：先记住视口中心的世界点，换完尺寸再放回去（<code>relayout()</code>）。</li>
+  <li>窄屏（&lt;1520px）默认收起左栏，优先给地图。</li>
+  <li>「主持人」开关默认关闭：场景清单、世界种子、调试参数只对 GM 显示。</li>
+  <li>「附近物件」只列角色 8 格内、且<strong>已探索</strong>的物件，隐藏物件（<code>p.secret</code>）永不出现。</li>
+</ul>
+
+<h2>三、美术重构</h2>
+<h3>地面与建筑</h3>
+<ul>
+  <li><b>木地板跨格连续</b>：原来每格独立随机板缝，拼起来每 32px 一条长直线，是"像平面图"的主因。
+    现在板宽 8px（32 整除），色调按板序号固定，整屋读成连续长板。</li>
+  <li><b>草地/林地</b>：多倍频 fbm 咬合 + 低频色斑，交界用碎点过渡，不再有大块矩形分界。</li>
+  <li><b>墙体</b>：墙顶（深色）+ 立面（14px）+ 顶部受光棱 + 踢脚线 + 落地暗线；
+    木挂板墙顶从水泥灰改成旧木色（<code>#43341f</code>）。</li>
+  <li><b>地毯</b>：改为整块 3×2 大地毯（带中央菱纹），不再是三块小垫子拼在一起。</li>
+</ul>
+
+<div class="grid g2">
+  <figure><img src="05_living.png" alt="客厅"><figcaption><b>客厅局部</b>：壁炉为视觉中心，沙发—茶几—扶手椅围成会客区，地毯整块铺开</figcaption></figure>
+  <figure><img src="06_study.png" alt="书房"><figcaption><b>书房局部</b>：书桌+椅配套、整排书架、文件柜、废纸篓、墙面地图</figcaption></figure>
+</div>
+<div class="grid g2">
+  <figure><img src="07_forest.png" alt="森林"><figcaption><b>森林局部</b>：树冠不规则轮廓、分层枝叶、接地阴影；密度按距房屋距离调制</figcaption></figure>
+  <figure><img src="04_group4.png" alt="四人"><figcaption><b>四名不同职业调查员同屏</b>：侦探 / 警探 / 医生 / 教授，各自带提灯</figcaption></figure>
+</div>
+
+<h3>室内布局：按功能分区，不再沿墙摆家具</h3>
+<p>住宅现在是「卧室 / 书房 / 走廊 / 客厅 / 门厅 / 厨房」六区，家具成组摆放并保留 2 格通道：</p>
+<div class="two">
+  <div>
+    <ul>
+      <li><b>卧室</b>：床靠北墙、床头柜贴床侧、衣柜与梳妆台同墙、地毯在床前、椅在窗下</li>
+      <li><b>书房</b>：书桌贴墙 + 椅在桌前、书架整排、文件柜、阅读椅 + 长桌 + 打字机</li>
+      <li><b>客厅</b>：壁炉居中、沙发与扶手椅围茶几、钢琴 + 琴凳、挂钟、电话</li>
+    </ul>
+  </div>
+  <div>
+    <ul>
+      <li><b>厨房</b>：炉灶 / 操作台 / 水槽贴北墙，餐桌居中配两椅，柴火与水桶在角落</li>
+      <li><b>门厅</b>：正对大门的地垫、衣帽架、旅行箱</li>
+      <li><b>布置规则</b>：先占北墙（长件家具），再放中心（桌），最后点缀（地毯、小件），
+        <code>free()</code> 保证不重叠、不堵门、不占通道</li>
+    </ul>
+  </div>
+</div>
+
+<h2>四、程序化生成真正驱动地图 <span class="badge">种子改变结构</span></h2>
+<p>以前换种子只改树木位置，房子永远一模一样。现在 <code>forestHouse(seed)</code> 用种子决定：</p>
+<ul>
+  <li><b>轮廓</b>：矩形 / L 型（西翼厨房） / T 型（南门斗），三种拓扑</li>
+  <li><b>房屋位置</b>（hx/hy 各 ±2 格）、<b>卧室宽度</b>、<b>客厅宽度</b></li>
+  <li><b>门窗位置</b>、<b>工具棚在东/西</b>、<b>水井在东/西</b>、柴堆与晾衣绳位置</li>
+  <li><b>道路走向</b>（弯曲量与终点随工具棚位置变化）、<b>森林密度</b></li>
+</ul>
+<p>实现方式是<strong>矩形并集 + 边界自动生成墙</strong>：先把若干矩形标记为室内，再逐格判断"四邻是否在室内"，
+外边界设墙、内部保持连通。L 型的凹角、翼与主体的接缝都自动正确，不需要手写墙段。</p>
+<div class="grid g2">
+  <figure><img src="13_seed2.png" alt="种子2"><figcaption><b>COC-1926-111111</b>：L 型，西翼石板厨房，工具棚在西北</figcaption></figure>
+  <figure><img src="14_seed3.png" alt="种子3"><figcaption><b>COC-1926-777777</b>：不同轮廓与房间比例，工具棚与水井位置改变</figcaption></figure>
+</div>
+
+<h2>五、昼夜与室内外</h2>
+<p>白天只看地形（已探索区仅压 7%），黄昏 30%，夜晚室外 66%——夜里必须靠提灯与窗光辨认，
+而不是把整屏压黑。光照遮罩按墙/关门做射线遮挡，灯在遮罩上"挖洞"。</p>
+<div class="grid g2">
+  <figure><img src="11_dusk.png" alt="黄昏"><figcaption><b>黄昏</b>：压暗 30%，室内灯开始显形</figcaption></figure>
+  <figure><img src="12_night.png" alt="夜晚"><figcaption><b>夜晚</b>：室外 66%，光被墙限制在房间内</figcaption></figure>
+</div>
+<div class="grid g2">
+  <figure><img src="08_cemetery.png" alt="墓园"><figcaption><b>镇立墓园</b>全图</figcaption></figure>
+  <figure><img src="09_crypt.png" alt="地下墓室"><figcaption><b>地下墓室</b>全图</figcaption></figure>
+</div>
+<figure><img src="10_basement_night.png" alt="地下室内"><figcaption><b>住宅地窖（夜）</b>：室内基础压暗 56%，只有壁灯与提灯照到的区域可读</figcaption></figure>
+
+<h2>六、物件状态与联机接口</h2>
+<h3>门：关闭不再是黑洞</h3>
+<p>原来渲染顺序是「家具 → 屋顶 → 门洞暗底」，门洞黑底画在门扇<strong>之后</strong>，把门整个盖掉了。
+现在暗底只补"没有 door 物件的纯洞口"，门扇自己画门框、门板、把手。</p>
+<div class="grid g2">
+  <figure><img src="02_door_closed.png" alt="门关"><figcaption><b>全部关闭</b>：完整门扇 + 门框 + 铜把手</figcaption></figure>
+  <figure><img src="03_door_open.png" alt="门开"><figcaption><b>全部开启</b>：门扇贴到墙边，门洞露出室内</figcaption></figure>
+</div>
+
+<h3>适配层：<code>window.PXMapAPI</code></h3>
+<p>渲染与逻辑分离，外部只通过这一层改状态（不碰 canvas / 相机 / PX 内部）。</p>
+<pre>loadWorld(world)                 loadMap(mapId, spawn)
+setPlayerPosition(playerId,x,y)  updateEntity(entityId, patch)
+updateObject(objectId, state)    setDoorState(doorId, {open, locked})
+setVisibility(playerId, cells)   setWorldTime('day'|'dusk'|'night')
+addTrace({x,y,kind}) / removeTrace(id) / clearTraces()
+serializeMap() / restoreMap(data)</pre>
+<p>存档只存<strong>状态</strong>，不存像素：同一 seed 重建地图，再套 props/门/痕迹/实体位置。
+痕迹层（脚印 / 血迹 / 拖痕）单独渲染在地表之上、角色之下——装饰性泥点走地表纹理，
+不会和剧情痕迹混淆。</p>
+<table>
+  <tr><th>接口冒烟测试</th><th>结果</th></tr>
+  <tr><td><code>setDoorState</code></td><td class="ok">门 open: true → false，静态层重建</td></tr>
+  <tr><td><code>serializeMap / restoreMap</code></td><td class="ok">468 个物件往返一致</td></tr>
+  <tr><td><code>addTrace</code></td><td class="ok">返回 trace id，渲染可见</td></tr>
+  <tr><td><code>setPlayerPosition('p2',18,16)</code></td><td class="ok">坐标生效</td></tr>
+</table>
+
+<h2>七、人物：职业可辨识</h2>
+<p>18 套职业外观，主色按色相分开（褐 / 蓝 / 白 / 橄榄 / 酒红 / 暗绿），
+统一 1px 深色描边 + 左上暖色边光，站在深色地表上能"跳"出来。
+比例维持 32×48 画布、身高约 40px（≤ 视口高 5%），没有放大棋子。
+脸部只保留 2 颗 1px 的眼睛与 1px 鼻影——这个尺寸下多画一笔就是"丑"。</p>
+<ul>
+  <li>修掉"百褶裙"：两条裤腿之间留 1px 暗缝，去掉贯穿裤腿的竖线</li>
+  <li>裙子去掉逐行边线，只保留侧缝与两条宽褶</li>
+  <li>帽子整体上移，帽檐压在发际线上，脸完整露出</li>
+</ul>
+
+<h2>八、还没做的（按你的优先级排）</h2>
+<ul>
+  <li><b>树冠遮挡时半透明</b>：目前树冠会挡住角色，逻辑待接（<code>_overlay</code> 里已有排序，差一个 alpha 判定）</li>
+  <li><b>物件状态齐全度</b>：门/箱/柜已可切换，抽屉、窗破损、壁炉燃烧、蜡烛点燃还只有两种状态</li>
+  <li><b>建筑变体</b>：目前三种拓扑，多层住宅 / 阁楼 / 独立厨房还没做</li>
+  <li><b>正式接入</b>：<code>PXMapAPI</code> 已就绪，但还没接进 <code>app.js</code> 的 AI 主持人 / 联机服务</li>
+  <li><b>素材库与动画预览页</b>：树木/家具有 100+ 种，缺一个可视化素材浏览与行走动画预览</li>
+</ul>
+
+<div class="note">所有截图都由无头 Chrome 实际渲染后截取，相机数值（px/格、是否完整、居中偏差、点击取格偏差）
+来自运行时 <code>__pxApi.camInfo()</code> 与 <code>screenToCell()</code>，不是估算。</div>
+
+</main>
+</body>
+</html>

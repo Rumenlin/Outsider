@@ -1,0 +1,7 @@
+{$GAME_DOMAIN} {
+    encode zstd gzip
+    basic_auth {
+        import /etc/caddy/access.conf
+    }
+    reverse_proxy trial:8787
+}

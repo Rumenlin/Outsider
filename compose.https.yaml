@@ -1,0 +1,23 @@
+services:
+  trial:
+    environment:
+      PUBLIC_BASE_URL: "https://${GAME_DOMAIN:?Run sh deploy.sh first}"
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      trial:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      GAME_DOMAIN: "${GAME_DOMAIN:?Run sh deploy.sh first}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.hosting/access.conf:/etc/caddy/access.conf:ro
+      - cert-data:/data
+      - gateway-config:/config
+volumes:
+  cert-data:
+  gateway-config:

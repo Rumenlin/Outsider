@@ -1,0 +1,14 @@
+{
+  "name": "outsider-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "界外 / Outsider 多规则跑团联机服务器",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node ../tools/run-tests.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,9 @@
+# Public source archives exclude local state even when created via git archive.
+server/data/ export-ignore
+*.local.json export-ignore
+_backup*/ export-ignore
+work/ export-ignore
+.env* export-ignore
+
+*.sh text eol=lf
+.hosting/ export-ignore

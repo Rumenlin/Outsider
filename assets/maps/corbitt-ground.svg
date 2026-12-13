@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="110 180 780 780">
+  <defs><radialGradient id="floor"><stop stop-color="#24383b"/><stop offset="1" stop-color="#182a2e"/></radialGradient><radialGradient id="glow"><stop stop-color="#779895" stop-opacity=".25"/><stop offset="1" stop-color="#779895" stop-opacity="0"/></radialGradient><filter id="wallGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2"/></filter><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4" stroke="#a6d5d5" stroke-opacity=".018"/></pattern></defs>
+  <rect width="1000" height="1000" fill="url(#floor)"/>
+  <g><rect x="150" y="250" width="700" height="500" fill="#b6cccc" opacity=".03"/>
+
+
+
+<line x1="150" y1="250" x2="430" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="490" y1="250" x2="600" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="660" y1="250" x2="850" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="850" y1="250" x2="850" y2="640" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="850" y1="710" x2="850" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="850" y1="750" x2="690" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="620" y1="750" x2="360" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="300" y1="750" x2="160" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="150" y1="750" x2="150" y2="620" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="150" y1="550" x2="150" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="150" y1="500" x2="450" y2="500" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="510" y1="500" x2="700" y2="500" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="350" y1="250" x2="350" y2="380" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="350" y1="440" x2="350" y2="500" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="550" y1="250" x2="550" y2="380" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="550" y1="440" x2="550" y2="500" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="700" y1="250" x2="700" y2="380" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="700" y1="440" x2="700" y2="500" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="400" y1="500" x2="400" y2="590" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="400" y1="650" x2="400" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="620" y1="500" x2="620" y2="590" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="620" y1="650" x2="620" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<path d="M300 750 L300 690" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M300 690 A60 60 0 0 0 360 750" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M600 250 L600 310" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M600 310 A60 60 0 0 1 660 250" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M350 380 L410 380" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M410 380 A60 60 0 0 0 350 440" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M550 380 L610 380" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M610 380 A60 60 0 0 0 550 440" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M700 380 L640 380" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M640 380 A60 60 0 0 1 700 440" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M450 500 L450 440" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M450 440 A60 60 0 0 0 510 500" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M400 590 L460 590" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M460 590 A60 60 0 0 0 400 650" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M620 590 L680 590" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M680 590 A60 60 0 0 0 620 650" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<line x1="430" y1="250" x2="490" y2="250" stroke="#6e8f91" stroke-width="4"/>
+<line x1="160" y1="750" x2="230" y2="750" stroke="#6e8f91" stroke-width="4"/>
+<line x1="700" y1="750" x2="780" y2="750" stroke="#6e8f91" stroke-width="4"/>
+<line x1="150" y1="550" x2="150" y2="620" stroke="#6e8f91" stroke-width="4"/>
+<line x1="850" y1="640" x2="850" y2="710" stroke="#6e8f91" stroke-width="4"/>
+<rect x="166" y="272" width="34" height="150" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="224" y="300" width="46" height="38" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="216" y="396" width="54" height="44" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<text x="290" y="442" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">储藏室</text>
+<rect x="374" y="288" width="56" height="42" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="442" y="288" width="42" height="52" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="482" y="398" width="52" height="44" rx="2" fill="#b6cccc" opacity=".13" stroke="#a0babb" stroke-width="1.4"/>
+<circle cx="493" cy="409" r="5.5" fill="#c7e2e3" opacity=".5"/><circle cx="517" cy="409" r="5.5" fill="#c7e2e3" opacity=".5"/><circle cx="493" cy="429" r="5.5" fill="#c7e2e3" opacity=".5"/><circle cx="517" cy="429" r="5.5" fill="#c7e2e3" opacity=".5"/>
+<text x="440" y="442" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">小储藏室</text>
+<rect x="604" y="260" width="54" height="30" rx="2"
+      fill="#547577" stroke="#a0babb" stroke-width="1.3" opacity="0.2"/>
+<path d="M612 272 h38 M612 280 h38" stroke="#6e8f91" stroke-width=".8" opacity=".55"/>
+<text x="592" y="468" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">泥泞门厅</text>
+
+<rect x="212" y="560" width="144" height="54" rx="4"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/><rect x="217" y="565" width="134" height="10.8" rx="2" fill="#a0babb" opacity=".3"/>
+<rect x="246" y="632" width="20" height="20" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="248" y1="634" x2="264" y2="634" stroke="#6e8f91" stroke-width="2" opacity=".7"/>
+
+    <rect x="154" y="656" width="58" height="80" rx="2"
+      fill="none" stroke="#c7e2e3" stroke-width="9" opacity="0.95"/>
+    <rect x="165" y="667" width="36" height="58" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1.3" opacity="0.14"/>
+    <path d="M169 674 q14 -9 28 0" fill="none" stroke="#6e8f91" stroke-width="1" opacity=".65"/>
+    <path d="M174 716 q9 -16 0 -26 q-9 10 0 26 z" fill="#cf7784" opacity=".28"/>
+    <path d="M183 716 q7 -12 0 -20 q-7 8 0 20 z" fill="#779895" opacity=".45"/>
+<rect x="330" y="560" width="34" height="26" rx="3"
+      fill="none" stroke="#a0babb" stroke-width="1.5" opacity="1"/>
+<circle cx="347" cy="573" r="7" fill="none" stroke="#6e8f91" stroke-width="1"/>
+<path d="M339 565 l16 16 M355 565 l-16 16" stroke="#6e8f91" stroke-width=".8" opacity=".55"/>
+<text x="330" y="712" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">起居室</text>
+<rect x="436" y="566" width="130" height="74" rx="3"
+      fill="#779895" stroke="#a0babb" stroke-width="1.8" opacity="0.18"/><rect x="468.5" y="549" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="470.5" y1="551" x2="479.5" y2="551" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="520.5" y="549" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="522.5" y1="551" x2="531.5" y2="551" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="468.5" y="644" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="470.5" y1="646" x2="479.5" y2="646" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="520.5" y="644" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="522.5" y1="646" x2="531.5" y2="646" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="419" y="587.6" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="421" y1="589.6" x2="430" y2="589.6" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="419" y="609.8" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="421" y1="611.8" x2="430" y2="611.8" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="570" y="587.6" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="572" y1="589.6" x2="581" y2="589.6" stroke="#6e8f91" stroke-width="2" opacity=".7"/><rect x="570" y="609.8" width="13" height="13" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="572" y1="611.8" x2="581" y2="611.8" stroke="#6e8f91" stroke-width="2" opacity=".7"/>
+<rect x="410" y="704" width="100" height="26" rx="1"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1.4" opacity="0.06"/>
+<text x="560" y="702" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">餐厅</text>
+<rect x="806" y="520" width="44" height="200" rx="1"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1.6" opacity="0.06"/><rect x="817.4" y="564" width="21.1" height="100" rx="3" fill="none" stroke="#6e8f91" stroke-width="1.2"/>
+      <circle cx="828" cy="688" r="3" fill="none" stroke="#6e8f91" stroke-width="1"/>
+<rect x="700" y="520" width="46" height="46" rx="3"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1.7" opacity="0.09"/><circle cx="712.9" cy="532.9" r="8.7" fill="none" stroke="#6e8f91" stroke-width="1.1"/><circle cx="733.1" cy="532.9" r="8.7" fill="none" stroke="#6e8f91" stroke-width="1.1"/><circle cx="712.9" cy="553.1" r="8.7" fill="none" stroke="#6e8f91" stroke-width="1.1"/><circle cx="733.1" cy="553.1" r="8.7" fill="none" stroke="#6e8f91" stroke-width="1.1"/><line x1="723" y1="524.6" x2="723" y2="500.7" stroke="#a0babb" stroke-width="2.4"/>
+<rect x="636" y="620" width="58" height="44" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1.5" opacity="0.06"/>
+<rect x="628" y="712" width="50" height="34" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<text x="740" y="672" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">厨房</text>
+<rect x="708" y="258" width="134" height="234" rx="2" fill="#b6cccc" fill-opacity=".05" stroke="#6e8f91" stroke-width="1"/><path d="M708 304.8h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 351.6h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 398.4h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 445.2h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/>
+<text x="775" y="486" text-anchor="middle" font-size="10" letter-spacing="2.4" font-family="Georgia,serif" fill="#7fa1a1">UP</text>
+<text x="628" y="234" text-anchor="middle" font-size="10.5" font-family="'Noto Serif SC',serif" fill="#7fa1a1">侧门 · 三道门闩</text>
+<text x="330" y="776" text-anchor="middle" font-size="10.5" font-family="'Noto Serif SC',serif" fill="#7fa1a1">正门</text></g>
+  <rect width="1000" height="1000" fill="url(#scan)" pointer-events="none"/>
+  <text x="500" y="904" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei,sans-serif" font-size="24" letter-spacing="5">科尔比特宅 · 一层</text><text x="500" y="932" text-anchor="middle" fill="#7fa1a1" font-size="12" letter-spacing="3">GROUND FLOOR · ROOMS 1–6</text><defs>
+<radialGradient id="ewVig" cx="50%" cy="44%" r="74%"><stop offset="50%" stop-color="#000" stop-opacity="0"/><stop offset="82%" stop-color="#000" stop-opacity=".44"/><stop offset="100%" stop-color="#000" stop-opacity=".84"/></radialGradient>
+<radialGradient id="ewPool" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e2ece2" stop-opacity=".26"/><stop offset="52%" stop-color="#aebfb2" stop-opacity=".09"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+<linearGradient id="ewAoH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+<linearGradient id="ewAoV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+<filter id="ewShadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.1"/></filter>
+<filter id="ewGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs><g id="ew-relief" transform="translate(110 180) scale(0.78)"><rect width="1000" height="1000" fill="#08100f" opacity=".12"/><rect width="1000" height="1000" fill="url(#ewVig)" opacity=".9"/><rect width="1000" height="1000" filter="url(#ewGrain)" opacity=".06" style="mix-blend-mode:overlay"/></g></svg>

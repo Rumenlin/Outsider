@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+body{margin:0;background:#0a0d10;font-family:"Microsoft YaHei",sans-serif;color:#9aa8a4}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:14px}
+figure{margin:0;background:radial-gradient(circle at 50% 40%,#141c1e,#070a0c 70%);border:1px solid #1d2a2b;border-radius:8px;padding:6px;text-align:center}
+img{width:100%;display:block}
+figcaption{font-size:11px;padding-top:2px;opacity:.8}
+</style></head><body><div class="grid" id="g"></div><script>
+const ids=[['coc-shoggoth','修格斯'],['coc-custom-0','食尸鬼'],['coc-werewolf','狼人'],['coc-hybrid','深潜者混血'],['coc-officiant','司仪'],['coc-thug','打手'],
+['dnd-specter','幽魂'],['dnd-gargoyle','石像鬼'],['dnd-wisp','鬼火'],['dnd-dire-wolf','恐狼'],['dnd-mimic','拟身怪'],['dnd-orc','兽人'],
+['dnd-gray-ooze','灰泥怪'],['dnd-giant-rat','巨鼠'],['dnd-troll','巨魔'],['dnd-wight','尸妖'],['coc-vampire','吸血鬼'],['coc-mummy','木乃伊']];
+document.getElementById('g').innerHTML=ids.map(([id,n])=>`<figure><img src="../../assets/tokens/${id}.svg" alt=""><figcaption>${n}</figcaption></figure>`).join('');
+</script></body></html>

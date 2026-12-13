@@ -1,0 +1,12 @@
+{
+  "name": "outsider",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tools/run-tests.cjs",
+    "check": "node tools/check-project.cjs",
+    "playtest": "node tools/solo-playtest.cjs",
+    "audit": "node tools/audit-smoke.cjs"
+  }
+}

@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),d=require('../server/world-director'),f=require('../exploration'),engine=require('../server/story-engine'),maps=engine.maps(),get=id=>maps.find(m=>m.id===id);
+const seed='seed',raw={title:'失踪的抄件',source:'town-library',entity:'深潜者',destination:'tide-gate',hour:3,mode:'ritual',sky:f.skies[0],hook:'借阅卡被退回了。',history:'抄件与星盘一同寄存。',testimony:'我听到纸张被撕开的声音。',clue:'纸角有一串连续的针眼。',reveal:'半张卡片恰好能与纸角拼合。'};
+const sample=d.compile(raw,seed),middle=sample.events[0].segments.find(v=>v.points.some(p=>p.clue===raw.clue));
+raw.evidenceChain=[{conclusion:'抄件与失物的联系',evidence:[{location:raw.source,fact:raw.testimony,fallback:'查看起点交接记录'},{location:middle.map,fact:raw.clue,fallback:'返回核对证词'},{location:raw.destination,fact:raw.reveal,fallback:'核对中段物证'}]},{conclusion:'核查事件真实经过',evidence:[{location:raw.source,fact:raw.history,fallback:'起点调查'},{location:middle.map,fact:'已核实的连续痕迹通向终点',fallback:'核对相邻路段'},{location:raw.destination,fact:'终点保留拼合后的卡片',fallback:'核对纸角'}]}];
+(async()=>{
+ let n=0;const w=await d.propose(seed,'',async()=>[raw,{ok:false,reason:'重写'},raw,{ok:true}][n++]);
+ assert.equal(n,4);assert.equal(w.evidenceChain.length,2);assert(w.craftSources.length>=3);await assert.rejects(d.propose(seed,'',async()=>({...raw,evidenceChain:[]})));await assert.rejects(d.propose(seed,'',async()=>({...raw,evidenceChain:raw.evidenceChain.map(r=>({...r,evidence:r.evidence.map(e=>({...e,location:'unknown-map'}))}))})));
+ assert(!d.compile({...raw,hook:'有蹼印'},seed).lead.includes('蹼印'));
+ assert.throws(()=>d.compile({...raw,clue:'木箱裂缝中有鱼鳞'},seed));
+ assert.throws(()=>d.compile({...raw,destination:'town-library'},seed));
+ await assert.rejects(d.propose(seed,'',async()=>({...raw,entity:'未知'})));
+ const book={},m=get(raw.source),npc=f.resident(m,seed),pc={id:'p',name:'Ada',system:'coc'};
+ const result=d.place({state:{map:{bg:{src:m.src},tokens:[]}},scenes:{},story:{world:w,npcSeed:seed}});
+ assert.equal(result.scenes[raw.destination].tokens.length,1);
+ assert(!JSON.stringify(f.briefing(w,book)).includes(raw.testimony));
+ assert(f.check(book,m,npc,pc,'bag:["talk"]',()=>1,10,{},[],seed,null,w).includes(raw.testimony));
+ const mid=w.events[0].segments.find(s=>s.points.some(p=>p.clue===raw.clue));
+ assert(f.trailReport(w.events,get(mid.map),mid.points.find(p=>p.clue===raw.clue)).includes(raw.clue));
+ const stock=w.director.stock[m.id];
+ const pos=w.events[0].segments[0].points.find(p=>p.area===stock.area);
+ assert(f.check(book,m,pos,{...pc,skills:[{name:'侦查',value:99}]},'search',()=>1,10,{tokens:[]},[],seed,null,w).includes(stock.item));
+ const beat=()=>d.beat(w,book,m,{}).key;
+ const before=beat();f.storyAction(w,book,m,w.start,pc,'origin');assert.notEqual(beat(),before);
+ const saved=structuredClone(result);
+ f.advanceStory(w,180);d.manifest(result);d.manifest(result);assert.equal(result.scenes[raw.destination].tokens.length,2);
+ const other=saved.story.world;f.storyAction(other,book,get(raw.destination),other.end,pc,'inspect');f.storyAction(other,book,get(raw.destination),other.end,pc,'resolve');d.manifest(saved);assert.equal(saved.scenes[raw.destination].tokens.length,1);
+ console.log('director passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

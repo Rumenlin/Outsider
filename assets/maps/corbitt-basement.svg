@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="110 180 780 780">
+  <defs><radialGradient id="floor"><stop stop-color="#24383b"/><stop offset="1" stop-color="#182a2e"/></radialGradient><radialGradient id="glow"><stop stop-color="#779895" stop-opacity=".25"/><stop offset="1" stop-color="#779895" stop-opacity="0"/></radialGradient><filter id="wallGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2"/></filter><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4" stroke="#a6d5d5" stroke-opacity=".018"/></pattern></defs>
+  <rect width="1000" height="1000" fill="url(#floor)"/>
+  <g><rect x="150" y="250" width="700" height="500" fill="#547577" opacity=".06"/>
+<line x1="150" y1="250" x2="480" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="540" y1="250" x2="850" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="850" y1="250" x2="850" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="850" y1="750" x2="150" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="150" y1="750" x2="150" y2="250" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="480" y1="250" x2="480" y2="600" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="480" y1="660" x2="480" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="540" y1="250" x2="540" y2="600" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="540" y1="660" x2="540" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="540" y1="380" x2="600" y2="380" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<line x1="660" y1="380" x2="850" y2="380" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<path d="M480 600 L420 600" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M420 600 A60 60 0 0 1 480 660" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M540 600 L600 600" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M600 600 A60 60 0 0 0 540 660" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<path d="M600 380 L600 440" stroke="#b6cccc" stroke-width="2"/>
+      <path d="M600 440 A60 60 0 0 1 660 380" fill="none" stroke="#6e8f91" stroke-width=".9" opacity=".5" stroke-dasharray="3 4"/>
+<line x1="700" y1="620" x2="700" y2="750" stroke="#c7e2e3" stroke-width="4" stroke-linecap="butt"/>
+<rect x="170" y="286" width="34" height="210" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="200" y="690" width="44" height="32" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="238" y="520" width="58" height="108" rx="3"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/><rect x="244" y="526" width="46" height="19.4" rx="2" fill="#a0babb" opacity=".35"/>
+<rect x="318" y="548" width="62" height="44" rx="3"
+      fill="#779895" stroke="#a0babb" stroke-width="1.8" opacity="0.18"/>
+<circle cx="336" cy="566" r="3.4" fill="#cf7784" opacity=".7"/>
+<circle cx="352" cy="574" r="3.4" fill="#cf7784" opacity=".55"/>
+<rect x="392" y="556" width="15" height="15" rx="2" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+      <line x1="394" y1="558" x2="405" y2="558" stroke="#6e8f91" stroke-width="2" opacity=".7"/>
+<text x="330" y="682" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">地下室</text>
+<circle cx="252" cy="352" r="34" fill="url(#glow)"/>
+<path d="M252 318 v22" stroke="#a0babb" stroke-width="1.1" stroke-dasharray="3 3" opacity=".6"/>
+<path d="M240 340 h24 l-4 12 h-16 z" fill="#b6cccc" opacity=".16" stroke="#a0babb" stroke-width="1.1"/>
+<circle cx="510" cy="470" r="26" fill="#b6cccc" opacity=".09"/>
+<circle cx="510" cy="470" r="26" fill="none" stroke="#c7e2e3" stroke-width="4"/>
+<circle cx="510" cy="470" r="18" fill="none" stroke="#a0babb" stroke-width="1.2"/>
+<path d="M500 484 l-7 10 M520 484 l8 10" stroke="#a0babb" stroke-width="1.6"/>
+<text x="510" y="428" text-anchor="middle" font-size="10" font-family="'Noto Serif SC',serif" fill="#7fa1a1">竖井</text>
+<rect x="556" y="272" width="30" height="92" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="598" y="272" width="30" height="92" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="650" y="268" width="46" height="36" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="708" y="272" width="40" height="34" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<text x="790" y="332" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">储藏室</text>
+<rect x="560" y="404" width="28" height="130" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="598" y="404" width="28" height="130" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<rect x="646" y="410" width="42" height="34" rx="2"
+      fill="#b6cccc" stroke="#a0babb" stroke-width="1" opacity="0.28"/>
+<text x="620" y="672" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei, sans-serif" font-size="24" letter-spacing="2">小间</text>
+<rect x="708" y="628" width="134" height="114" rx="2" fill="#b6cccc" fill-opacity=".05" stroke="#6e8f91" stroke-width="1"/><path d="M708 650.8h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 673.6h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 696.4h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/><path d="M708 719.2h134" stroke="#6e8f91" stroke-width="1" opacity=".5"/></g>
+  <rect width="1000" height="1000" fill="url(#scan)" pointer-events="none"/>
+  <text x="500" y="904" text-anchor="middle" fill="#d2e5df" font-family="Microsoft YaHei,sans-serif" font-size="24" letter-spacing="5">科尔比特宅 · 地下室</text><text x="500" y="932" text-anchor="middle" fill="#7fa1a1" font-size="12" letter-spacing="3">CELLAR · ROOMS 1–4</text><defs>
+<radialGradient id="ewVig" cx="50%" cy="44%" r="74%"><stop offset="50%" stop-color="#000" stop-opacity="0"/><stop offset="82%" stop-color="#000" stop-opacity=".44"/><stop offset="100%" stop-color="#000" stop-opacity=".84"/></radialGradient>
+<radialGradient id="ewPool" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e2ece2" stop-opacity=".26"/><stop offset="52%" stop-color="#aebfb2" stop-opacity=".09"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+<linearGradient id="ewAoH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+<linearGradient id="ewAoV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+<filter id="ewShadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.1"/></filter>
+<filter id="ewGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs><g id="ew-relief" transform="translate(110 180) scale(0.78)"><rect width="1000" height="1000" fill="#08100f" opacity=".12"/><rect width="1000" height="1000" fill="url(#ewVig)" opacity=".9"/><rect width="1000" height="1000" filter="url(#ewGrain)" opacity=".06" style="mix-blend-mode:overlay"/></g></svg>

@@ -1,0 +1,14 @@
+const api=require('../server/field'),f=require('../exploration'),assert=require('node:assert/strict');
+const m=require('../assets/maps/extra-maps.json').find(m=>m.id==='town-library');
+const d=f.doorMap(m).doors.find(v=>!v.closed&&!v.keyId);
+const chars=['a','b'].map(id=>({id,ownerUid:id}));
+const room={state:{chars,map:{bg:{src:m.src},tokens:chars.map(({id},i)=>({...d.sides[i],kind:'pc',cid:id,id}))}},story:{}};
+const act=(i,op,expected='null')=>api.act(room,{uid:chars[i].id,role:'player'},{action:'door',edge:d.edge,src:m.src,op,tokenId:chars[i].id,...d.sides[i],expected});
+Object.assign(room,act(0,'close'));
+assert.throws(()=>act(1,'open'),/已被操作/);
+assert.throws(()=>act(0,'close'),/已被操作/);
+const latest=JSON.stringify(room.story.doors[m.id][d.edge]);
+Object.assign(room,act(1,'open',latest));
+room.state.map.tokens[0].x++;
+assert.throws(()=>act(0,'close'),/位置已变化/);
+console.log('Shared door, repeat and stale movement checks passed');
