@@ -250,7 +250,7 @@ function surfacePattern(theme,g){const w=g.stepX,h=g.stepY;const colors={stone:[
  if(theme==='cave')marks='<path d="M.2 '+h*.4+'h'+w*.3+'v.4h'+w*.18+'M'+w*.7+' .4v'+h*.2+'h.4" fill="none" stroke="#232c2866" stroke-width=".14"/><rect x="'+w*.5+'" y="'+h*.72+'" width=".3" height=".18" fill="'+c[1]+'"/>';
  if(theme==='tile')marks='<path d="M'+w/2+' 0v'+h+'M0 '+h/2+'H'+w+'" stroke="#34453e55" stroke-width=".1"/><path d="M.15 .15h'+(w/2-.3)+'" stroke="'+c[1]+'" stroke-width=".1"/>';
  return '<pattern id="stageStone" width="'+w+'" height="'+h+'" patternUnits="userSpaceOnUse"><rect width="'+w+'" height="'+h+'" style="fill:'+c[0]+';stroke:#b5b29822;stroke-width:.12"/>'+marks+'</pattern>';}
-function shortFloorMap(s){return current.system==='dnd'&&/^assets[/]maps[/]narrative[/]line-[5-8]-[1-4]\.svg$/.test(s.src)&&!s.bakedFloor&&s.theme;}
+function shortFloorMap(s){return current.system==='dnd'&&(/^assets[/]maps[/]narrative[/]line-[5-8]-[1-4]\.svg$/.test(s.src)||/^scene:(lmop|doip)-/.test(s.sceneKey))&&!s.bakedFloor&&s.theme;}
 function paintFloor(board,s){const g=StageRouting.grid(s),floor=StageRouting.effectiveTiles(s);board.dataset.theme=s.theme||'';board.dataset.motion='on';board.dataset.terrain=s.terrainKind||'';const custom=s.planArt&&g.cols===18&&g.rows===12;
  if(custom){
   const art=document.createElement('canvas');art.width=900;art.height=600;

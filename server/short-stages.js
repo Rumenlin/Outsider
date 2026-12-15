@@ -21,6 +21,9 @@ const layouts={
 function build(scene){
  const row=layouts[scene.id];
  if(!row||scene.src!=='assets/maps/narrative/'+scene.id+'.svg')return null;
+ return buildLayout(scene,row);
+}
+function buildLayout(scene,row){
  const [theme,features,props]=row,terrain={},doors=[];
  function draw(kind,x,y,n=1){
   if(kind==='rim'){draw('h',0,0,18);draw('h',0,11,18);draw('v',0,0,12);draw('v',17,0,12);return;}
@@ -50,4 +53,5 @@ function build(scene){
  return {planArt:theme==='forest'||scene.id==='line-5-3',system:'dnd',sceneName:scene.name,src:scene.src,theme,feetAcross:90,feetDown:60,terrain,doors,elements};
 }
 module.exports=build;
+module.exports.buildLayout=buildLayout;
 

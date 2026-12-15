@@ -1,4 +1,4 @@
-const catalog=require('./narrative-scenarios.json');
+const catalog=[...require('./narrative-scenarios.json'),...require('./adventure-boards')];
 const shortStage=require('./short-stages');
 function prepareShortStages(s){
  if(s.system!=='dnd'||!/^short-[5-8]$/.test(s.id))return;

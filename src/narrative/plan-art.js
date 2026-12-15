@@ -102,7 +102,7 @@ function floor(canvas,terrain,theme,refresh){
  const c=canvas.getContext('2d'),w=canvas.width/cols,h=canvas.height/rows;
  c.imageSmoothingEnabled=false;
  const tex=k=>image('assets/style/fantasy/'+k+'.png',refresh);
- const bg=tex(theme==='wild'?'brush-grass':theme==='forest'?'forest-ground':'stone-floor-continuous'),brick=tex('stone-wall'),cap=tex('tower-cap');
+ const bg=tex(theme==='wild'?'brush-grass':theme==='forest'?'forest-ground':theme==='cave'?'native-mine-floor':theme==='stone'?'native-crypt-floor':'stone-floor-continuous'),brick=tex('stone-wall'),cap=tex('tower-cap');
  c.fillStyle='#34363c';c.fillRect(0,0,canvas.width,canvas.height);
  if(bg)c.drawImage(bg,0,0,canvas.width,canvas.height);
  if(theme==='wood'){

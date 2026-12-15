@@ -22,3 +22,27 @@ test('Death House uses local artwork on all six floors',{skip:!fs.existsSync(pat
   }
  }
 });
+for(const id of ['dnd-lmop','dnd-doip']){
+ test(id+' boards load, connect both ways and preserve edits on return',()=>{
+  const s=scenarios.select(id,'dnd');
+  const visited=new Set([0]);
+  for(const i of visited){
+   const scene=s.scenes[i],stage=scenarios.stageFor(s,i);
+   assert.equal(stage.sceneKey,'scene:'+scene.id);
+   assert.equal(stage.elements.length,scene.stage.elements.length);
+   for(const e of stage.elements)if(e.sourceArt)assert.ok(fs.existsSync(path.join(root,e.sourceArt)),e.sourceArt);
+   for(const j of scene.connections){
+    assert.ok(s.scenes[j].connections.includes(i));
+    visited.add(j);
+   }
+  }
+  assert.equal(visited.size,8);
+  const room={state:{chars:[],map:{bg:{},tokens:[]},messages:[]},narrative:s,stage:scenarios.stageFor(s,0)};
+  scenarios.start(room.state,s);
+  room.stage.elements[0].x=23;
+  scenarios.switchStage(room,1);
+  s.current=1;
+  scenarios.switchStage(room,0);
+  assert.equal(room.stage.elements[0].x,23);
+ });
+}

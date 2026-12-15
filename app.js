@@ -5740,7 +5740,27 @@ function renderNarrativeScenario(){
  box.innerHTML='<details class="story-fold" '+(expanded?'open':'')+'><summary>'+esc(current.name)+(j.clues.length?' · '+j.clues.length+' 条线索':'')+'</summary><div class="story-body">'+html+'</div></details>';
  if(recordsOpen)box.querySelector('.story-records').open=true;
  const quick=document.createElement('div');quick.className='story-quick';
- if(!j.battle)for(const b of box.querySelectorAll('[data-short-scene]'))quick.append(b);
+ if(!j.battle){
+  const routes=[...box.querySelectorAll('[data-short-scene]')];
+  if(routes.length>2){
+   const menu=document.createElement('select');
+   menu.className='btn';menu.setAttribute('aria-label','带队前往');
+   menu.add(new Option('带队前往…',''));
+   for(const button of routes){
+    const index=button.dataset.shortScene;
+    menu.add(new Option(scenario.scenes[index].name,index));
+    button.remove();
+   }
+   menu.onchange=async()=>{
+    const button=routes[menu.selectedIndex-1];
+    if(!button)return;
+    menu.disabled=true;
+    try{await travelToScene(button,scenario);}
+    finally{menu.selectedIndex=0;menu.disabled=false;}
+   };
+   quick.append(menu);
+  }else quick.append(...routes);
+ }
  if(!state.isGM)StoryActions.render(quick,scenario,()=>state,()=>toggleMapChat(true),toast);
  box.append(quick);
  // Keep the scene title and travel row above the variable-height notes.
@@ -5750,7 +5770,7 @@ function renderNarrativeScenario(){
   body.hidden=!fold.open;
   fold.ontoggle=()=>{if(!fold.isConnected)return;body.hidden=!fold.open;arrangeStoryPanel();};
   box.append(body);
-  if(state.isGM&&quick.querySelector('[data-short-scene]'))quick.classList.add('story-travel');
+  if(state.isGM&&quick.querySelector('[data-short-scene],select'))quick.classList.add('story-travel');
  }
  renderStoryBattle(box,j,finished,{state,esc,openModal,closeModal,roomHeaders,toast});
  box.querySelectorAll('[data-short-action]').forEach(button=>button.onclick=()=>shortScenarioAction(button.dataset.shortAction,button.dataset.target,button.dataset.routeState,button.dataset.eventPhase));
