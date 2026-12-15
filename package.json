@@ -8,5 +8,12 @@
     "check": "node tools/check-project.cjs",
     "playtest": "node tools/solo-playtest.cjs",
     "audit": "node tools/audit-smoke.cjs"
+  },
+  "dependencies": {
+    "pixi.js": "8.23.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "pngjs": "^7.0.0"
   }
 }

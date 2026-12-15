@@ -5,3 +5,51 @@
 .stage-module{padding:0;border:0;z-index:2;min-width:0}.stage-module>img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}.stage-module small{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#f3f1e9e8;color:#2b444c;border:1px solid #c2cdc5;max-width:90%;font-size:11px;pointer-events:none}.stage-module.selected{outline:2px solid #bf9f50;outline-offset:3px}.stage-module.prop-module{z-index:3}.stage-element:not(.stage-module){z-index:4}.stage-module.concealed{opacity:.4}.stage-drawings{z-index:3}.stage-library .stage-card img{object-fit:contain;padding:6px}
 
 .narrative-utilities .menu-content button[hidden]{display:none!important}.stage-image-error{position:absolute;left:10%;right:10%;top:40%;text-align:center;color:#6f3f31;background:#f3f1e9dd;padding:14px;z-index:4}
+/* Foot anchors and depth sorting preserve the existing normalized movement plane. */
+.stage-board{container-type:inline-size;background:#17212a;box-shadow:inset 0 -7px 0 #0b131d,0 12px 24px #0005}
+.stage-board>img{image-rendering:pixelated}
+.stage-board .stage-unit{transform:translate(-50%,-92%)}
+.stage-board .stage-unit .mini-base{width:68%;height:13%;left:16%;bottom:2%;background:radial-gradient(ellipse at 38% 25%,#60706b,#2c3c41 65%,#14232c 85%);border:1px solid #a3b3a080;box-shadow:0 2px 0 #0a141b,4px 7px 6px #020b13a0}
+.stage-board .mini-art img{filter:drop-shadow(3px 4px 1px #02081088)}
+.stage-board .stage-unit small,.stage-board .prop-module small{opacity:0;transition:opacity .15s;pointer-events:none}
+.stage-board .stage-unit:hover small,.stage-board .stage-unit.selected small,.stage-board .prop-module:hover small,.stage-board .prop-module.selected small{opacity:1}
+.stage-wall-face{position:absolute;transform:translateY(-100%);pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 5px,#14232e66 6px 7px),repeating-linear-gradient(90deg,#465461 0 13px,#293948 14px 15px);border-top:2px solid #b5b9a666;border-bottom:2px solid #13222d;box-shadow:0 5px 3px #07101c66}
+.stage-story-pin{position:absolute;transform:translate(-50%,-50%);z-index:1800;width:27px;height:27px;padding:0;border-radius:50%;border:1px solid #e8d4a3;background:#2b3543e8;color:#e8d4a3;cursor:pointer;box-shadow:0 2px 4px #0008}
+.stage-board .stage-route,.stage-board .stage-effect{z-index:1700}.stage-board .stage-drawings{z-index:30}
+@media(hover:none){.stage-board .stage-unit.selected small{opacity:1}}
+
+.stage-board.wall-cutaway .stage-wall-face{opacity:.18}
+
+/* Natural floor contact replaces the miniature pedestal. */
+.stage-board .stage-unit:before{content:'';position:absolute;left:23%;bottom:3%;width:60%;height:7%;border:0;border-radius:50%;background:#01080bb0;filter:blur(2px);transform:skewX(-20deg);pointer-events:none;z-index:-1}
+.stage-board .stage-unit.selected:before{background:#01080bc0;box-shadow:none}
+.stage-board .stage-unit .mini-art{animation:none}
+.stage-board .stage-unit.selected>.mini-art{filter:drop-shadow(0 0 1px #d8cb9b)}
+
+.stage-world>img{display:block;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;box-shadow:0 12px 0 #172530,0 20px 18px #02090cb0}
+
+
+.stage-camera-far{position:absolute;inset:-15%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 18% 80%,#4a585b55,transparent 55%),radial-gradient(ellipse at 90% 20%,#68766a22,transparent 50%);transform:translate(var(--far-x,0%),var(--far-y,0%))}
+.stage-camera-near{position:absolute;inset:-8%;z-index:1600;pointer-events:none;box-shadow:inset 0 -28px 42px #030b154d;transform:translate(var(--near-x,0%),var(--near-y,0%))}
+.stage-board.camera-mode{cursor:grab;touch-action:none}.stage-board.camera-mode:active{cursor:grabbing}
+.stage-unit.walking .mini-art{animation:stage-stride .32s linear infinite alternate}@keyframes stage-stride{from{translate:0 0}to{translate:0 -.6px}}
+@media(prefers-reduced-motion:reduce){.stage-unit.walking .mini-art{animation:none}}
+
+.stage-board{max-height:680px}
+
+/* One tactical top-down plane; depth comes from artwork and upright sprites. */
+.stage-world{position:absolute;inset:0;transform:translate(var(--camera-x,0%),var(--camera-y,0%));z-index:1}
+.stage-world>img{box-shadow:none}
+.stage-map-grid{position:absolute;inset:0;width:100%;height:100%;z-index:25;pointer-events:none}
+.stage-map-grid path{fill:none;stroke:#d4ddce;stroke-opacity:.3;stroke-width:.65;vector-effect:non-scaling-stroke}
+.stage-camera-near{box-shadow:inset 0 -8px 20px #030b1520}
+
+.stage-board.source-aspect{width:min(100%,calc(560px * var(--stage-aspect)));height:auto;max-height:none;min-height:0;margin-inline:auto;aspect-ratio:var(--stage-aspect)}
+
+.stage-terrain [data-terrain=void]{fill:none;stroke:none}.stage-module.source-prop>img{object-fit:contain}
+.stage-board[data-theme="wood"] .stage-wall-face,.stage-board[data-theme="stone"] .stage-wall-face{
+ background:repeating-linear-gradient(0deg,transparent 0 5px,#201e2480 6px 7px),repeating-linear-gradient(90deg,#49464b 0 13px,#302d34 14px 15px);
+ border-top-color:#92857988;border-bottom-color:#201e24;
+}
+.stage-board .tower-flame>img{filter:drop-shadow(0 0 .7cqw #ff9c38) drop-shadow(0 0 1.4cqw #f9811c)}
+.stage-board.plan-art .prop-module:not(.tower-flame)>img{image-rendering:pixelated;filter:drop-shadow(0 .3cqw .28cqw #060810b5)}

@@ -1,0 +1,13 @@
+const a=require('node:assert/strict'),R=require('../src/narrative/stage-routing'),M=require('../src/narrative/stage-model'),Motion=require('../src/narrative/stage-motion'),Depth=require('../src/narrative/stage-depth');
+const raw={system:'dnd',src:'assets/maps/stage/blank.svg',sceneName:'source-scale',feetAcross:40,feetDown:65,terrain:{'0,0':'wall'},elements:[],drawings:[],doors:[]};
+const stage=M.importScene(raw,[{src:raw.src}],'dnd'),g=R.grid(stage);a.equal(g.cols,8);a.equal(g.rows,13);a.equal(g.aspect,8/13);a.equal(g.stepX,12.5);a.equal(g.stepY,100/13);
+const actor={id:'party',kind:'investigator',modelKey:'hero-fighter-male',size:'medium',visible:true,...R.point(stage,{x:2,y:1})};stage.elements=[actor];
+const route=R.route(stage,actor.id,R.point(stage,{x:2,y:11}),{system:'dnd',chars:[]});a.equal(route.cost,50);a.equal(route.path.length,11);
+const horizontal=Motion.plan([R.point(stage,{x:2,y:1}),R.point(stage,{x:3,y:1})],g.stepX,g.aspect),vertical=Motion.plan([R.point(stage,{x:2,y:1}),R.point(stage,{x:2,y:2})],g.stepX,g.aspect);
+a(Math.abs(horizontal.total-vertical.total)<1e-10);a.equal(horizontal.duration,vertical.duration);a.equal(Motion.facing(vertical,1),'front');
+const face=Depth.walls(stage)[0];a.equal(face.width,g.stepX);a.equal(face.y,g.stepY);
+const saved=M.act(stage,{action:'layoutSave',label:'source portrait',operationId:'source_save_001',revision:0},[],'gm').stage;
+const restored=M.act(saved,{action:'layoutLoad',target:'source_save_001',operationId:'source_load_001',revision:saved.revision},[],'gm').stage;a.equal(restored.feetDown,65);
+a.equal(R.grid({feetAcross:160}).aspect,1.5);a.equal(R.grid({feetAcross:160}).stepY,150/32);
+a.throws(()=>R.placement(stage,{...actor,id:'edge',size:'huge',...R.point(stage,{x:6,y:11})},{system:'dnd',chars:[]}));
+console.log('Source portrait maps retain five-foot square cells, full-height movement, equal motion speed and saved dimensions; legacy aspect remains compatible.');

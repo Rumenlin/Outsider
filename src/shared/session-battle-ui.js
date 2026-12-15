@@ -1,0 +1,7 @@
+(()=>{
+'use strict';
+function render(state){let root=document.getElementById('sessionBattlePanel');if(!root){root=document.createElement('section');root.id='sessionBattlePanel';document.getElementById('narrativePanel').prepend(root);}root.hidden=!!state.narrativeScenario||!state.isGM&&!state.sessionBattle?.journal?.battle;root.replaceChildren();if(root.hidden)return;renderStoryBattle(root,state.sessionBattle?.journal||{},false,{state,esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),openModal:EW.openModal,closeModal:EW.closeModal,roomHeaders:EW.roomHeaders,toast:EW.toast,free:true});}
+let pending=false;
+async function perform(action,extra={}){if(pending)throw Error('上一战斗操作正在确认');const state=EW.getState();if(state.narrativeScenario)throw Error('短团请通过战斗顺序栏记录动作');pending=true;try{const b={action,operationId:StateSync.operationId(),sceneSrc:state.map.bg?.src,revision:state.sessionBattle?.revision||0,...extra};if(!window.EW_NET?.enabled){const out=SessionBattle.act(state,state.sessionBattle,b,{role:state.isGM?'gm':'player',uid:EW_UID},true);EW.applyRemoteState(out.state);EW.save();return out;}const r=await fetch('api/session-battle',{method:'POST',headers:EW.roomHeaders(),body:JSON.stringify(b)}),out=await r.json();if(!r.ok)throw Error(out.error);if(out.state)EW.applyRemoteState(out.state);return out;}finally{pending=false}}
+window.SessionBattleUI={render,perform,start:()=>perform('battleStart',{rows:DndInitiativeRoster.build(EW.getState())})};EW.renderAll();
+})();

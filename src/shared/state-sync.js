@@ -1,5 +1,5 @@
 (function(root){const keys=['system','chars','activeCharId','messages','logs','map','gmNotes','gmTheme','gmTone','sceneName','isGM','round','gmOutput','lastRoll','autoCheck','dndDC','playMode','sessionDifficulty','resetAt'];
-function pack(state){const out={};for(const k of keys)if(k!=='logs'&&state[k]!=null)out[k]=state[k];out.hostInventory={revision:state.hostInventory?.revision||0};return out;}
+function pack(state){const out={};for(const k of keys)if(k!=='logs'&&state[k]!=null)out[k]=state[k];out.hostInventory={revision:state.hostInventory?.revision||0};out.dndCombat={revision:state.dndCombat?.revision||0};out.terrainRevision=state.terrainRevision??state.map.terrain?.revision??0;return out;}
 function operationId(){
  const crypto=root.crypto;
  if(crypto.randomUUID)return crypto.randomUUID();

@@ -1,0 +1,3 @@
+const a=require('node:assert/strict'),C=require('../src/narrative/stage-camera'),D=require('../src/narrative/stage-depth');a.deepEqual(C.clamp({x:90,y:-20}),{x:12,y:-10});const world={x:40,y:60},p=world,camera={x:7,y:-4};const board={dataset:{cameraX:7,cameraY:-4},classList:{contains:()=>true},getBoundingClientRect:()=>({left:20,top:30,width:900,height:600})};const actual=D.point(board,{clientX:20+(p.x+camera.x)*9,clientY:30+(p.y+camera.y)*6});a(Math.abs(actual.x-world.x)<1e-8);a(Math.abs(actual.y-world.y)<1e-8);console.log('Camera pan is bounded and pointer coordinates still target the same world point.');
+a.deepEqual(C.center({x:42,y:60},2),{x:16,y:-20});
+a.deepEqual(C.center({x:0,y:100},2),{x:50,y:-50});

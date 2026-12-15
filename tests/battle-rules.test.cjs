@@ -6,6 +6,7 @@ function setup(system='coc'){
  const room={rev:1,state,narrative:{journal:{status:'open',events:[]}}};
  let seq=0;
  function act(action,extra={},member=gm){
+  if(system==='coc'&&extra.rows)extra={...extra,rows:extra.rows.map(row=>row.cid?row:{confirmed:true,skill:25,dodge:25,build:0,attacks:1,...row})};
   const result=n.transact(room,{action,revision:room.rev,operationId:'rules_op_'+(++seq),...extra},member);
   room.narrative=result.scenario;room.state=result.state;room.rev++;
   if(result.inventory)room.inventory=result.inventory;

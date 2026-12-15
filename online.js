@@ -16,9 +16,9 @@ net.pingMap=(x,y)=>{if(net.synced && ws?.readyState===WebSocket.OPEN)ws.send(JSO
 const bar=document.createElement('div');bar.id='netBar';
 bar.innerHTML='<b id="netRoom"></b><span id="netStatus" role="status">正在加入…</span><button id="netCopy">邀请</button><button id="netMembers">成员</button><button id="netLeave">离开</button><div id="netRoster" hidden></div>';
 document.querySelector('.topbar').appendChild(bar);document.getElementById('netRoom').textContent='房间 '+room;
-const status=text=>document.getElementById('netStatus').textContent=text+(net.aiHosting?' · AI主持':'');
+const status=text=>document.getElementById('netStatus').textContent=text;
 function roster(members){
- if(window.EW.getState().singleSession){document.getElementById('netRoom').textContent='单机 · '+(window.EW.getState().hostMode==='ai'?'AI主持':'真人主持');document.getElementById('netCopy').hidden=true;document.getElementById('netMembers').hidden=true;}
+ if(window.EW.getState().singleSession){document.getElementById('netRoom').textContent='单机 · '+'真人主持';document.getElementById('netCopy').hidden=true;document.getElementById('netMembers').hidden=true;}
 if(members)net.members=members;const box=document.getElementById('netRoster');box.replaceChildren();for(const m of net.members){const line=document.createElement('div');line.textContent=(m.online?'● ':'○ ')+m.nick+' · '+(m.role==='gm'?'主持人':'玩家')+(m.uid===net.uid?'（我）':'');box.appendChild(line);}}
 document.getElementById('netMembers').onclick=()=>{const el=document.getElementById('netRoster');el.hidden=!el.hidden;};
 document.getElementById('netLeave').onclick=()=>{closing=true;ws?.close();location.href=new URL('home.html',base);};
@@ -60,15 +60,15 @@ document.getElementById('netCopy').onclick=async()=>{
 function connect(){
 if(closing||blocked)return;const url=new URL('ws',base);url.protocol=location.protocol==='https:'?'wss:':'ws:';url.searchParams.set('room',room);url.searchParams.set('token',token);status(tries?'正在重连…':'正在同步…');ws=new WebSocket(url);
 ws.onmessage=event=>{let msg;try{msg=JSON.parse(event.data);}catch{return;}
-if(msg.type==='init'){tries=0;net.role=msg.role;net.uid=msg.uid;net.nick=msg.nick;window.EW.setSession(net);if(msg.state)window.EW.applyRemoteState(msg.state);else window.EW.beginFreshRoom();net.synced=true;
+if(msg.type==='init'){tries=0;net.role=msg.role;net.uid=msg.uid;net.nick=msg.nick;window.EW.setSession(net);if(msg.state)window.EW.applyRemoteState(msg.state);else window.EW.beginFreshRoom();net.synced=true;window.EW.ensureCharacterSetup();
 if(net.role==='gm'&&!msg.state?.singleSession){
  sharing??=window.roomSharing({room,token,bar,local:['localhost','127.0.0.1','[::1]'].includes(base.hostname)});
  sharing.init();
 }
-window.EW.refreshAIHost();fetch(new URL('api/ai-host',base),{headers:{'x-room-id':room,'x-room-token':token}}).then(r=>r.json()).then(c=>{net.aiHosting=!!c.enabled;status((net.role==='gm'?'GM':'玩家')+' · '+(net.members.filter(m=>m.online).length||1)+' 人在线');}).catch(()=>{});roster(msg.members);status((net.role==='gm'?'GM':'玩家')+' · '+(msg.peers?.length||1)+' 人在线');if(!msg.state)net.broadcast();}
+roster(msg.members);status((net.role==='gm'?'GM':'玩家')+' · '+(msg.peers?.length||1)+' 人在线');if(!msg.state)net.broadcast();}
 else if(msg.type==='state'){window.EW.applyRemoteState(msg.state);roster(msg.members);status((net.role==='gm'?'GM':'玩家')+' · '+(msg.peers?.length||1)+' 人在线');}
 else if(msg.type==='peer'){roster(msg.members);status((net.role==='gm'?'GM':'玩家')+' · '+(msg.peers?.length||1)+' 人在线');if(msg.note)window.EW.toast(msg.note);}
-else if(msg.type==='ai-host-status'){net.aiHosting=!!msg.enabled;window.EW.refreshAIHost();status((net.role==='gm'?'GM':'玩家')+' · '+(net.members.filter(m=>m.online).length||1)+' 人在线');}
+
 else if(msg.type==='map-ping'){window.EW.showMapPing(msg);}
 else if(msg.type==='error'){blocked=true;status(msg.message);}};
 ws.onclose=event=>{net.synced=false;clearTimeout(timer);if(event.code===4012&&!closing){status('正在重新加入…');return join()}if(event.code===4001){blocked=true;return status('已在另一窗口连接，请使用那个窗口');}if(closing||blocked)return;status('连接断开，正在重连…');tries++;clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,Math.min(15000,1000*2**Math.min(tries,4)));};ws.onerror=()=>status('连接异常，等待重连…');

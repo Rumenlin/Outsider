@@ -35,6 +35,7 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
 }
 function openModal(title, bodyHTML, footHTML){
+  $('#modal').classList.remove('builder-modal');
   $('#modalTitle').textContent = title;
   $('#modalBody').innerHTML = bodyHTML;
   $('#modalBody').scrollTop = 0;     // 再次打开时不要沿用上一次的滚动位置
@@ -464,12 +465,14 @@ function rollCardHTML(data, secret){
 }
 
 /* ===== 状态存储 ===== */
-const STORE_KEY = 'outsider_save_v1';
-// 首次启动读取更名前的存档，原记录保留供回退。
+const entryStorageParams=new URLSearchParams(location.search);
+const entryStorageSystem=['dnd','coc'].includes(entryStorageParams.get('system'))?entryStorageParams.get('system'):'';
+const STORE_KEY=entryStorageSystem?(entryStorageParams.get('prepare')==='1'&&!entryStorageParams.get('room')?'outsider_prepare_v1_':'outsider_save_v1_')+entryStorageSystem:'outsider_save_v1';
+// 分世界与准备草稿保存；旧存档原样保留，仅迁移与当前体系一致的正常会话。
 try{
- if(localStorage.getItem(STORE_KEY)===null){
-  const old=localStorage.getItem('eldritch_whisper_save_v1');
-  if(old)localStorage.setItem(STORE_KEY,old);
+ if(localStorage.getItem(STORE_KEY)===null&&entryStorageParams.get('prepare')!=='1'){
+  const old=localStorage.getItem('outsider_save_v1')||localStorage.getItem('eldritch_whisper_save_v1');
+  if(old){const previous=JSON.parse(old);if((!entryStorageSystem||previous.system===entryStorageSystem)&&(!previous.narrativeStage?.system||previous.narrativeStage.system===previous.system))localStorage.setItem(STORE_KEY,old);}
  }
 }catch{}
 let state = loadState();
@@ -493,10 +496,10 @@ function defaultState(){
     activeCharId: null,
     messages: [],
     logs: [],
-    map: { size:20, cells:{}, tokens:[], rm:{}, at:0, bg:{ src:'assets/maps/town-square.svg', fit:'contain', dim:0.06 }, fog:{ on:false, cells:{}, resetAt:0 }, combat:{ on:false, round:1, cur:'', at:0, acted:[] } },
+    map: { size:20, cells:{}, tokens:[], rm:{}, at:0, bg:{ src:'assets/maps/stage/blank.svg', fit:'contain', dim:0 }, fog:{ on:false, cells:{}, resetAt:0 }, combat:{ on:false, round:1, cur:'', at:0, acted:[] } },
     gmNotes:'', gmTheme:'浓雾笼罩的废弃小镇', gmTone:'eerie',
-    sceneName:'暮港 · 小镇总图', sceneSnapshots:{}, isGM:false, round:1,
-    autoCheck: true, dndDC: 10,
+    sceneName:'跑团桌面', sceneSnapshots:{}, isGM:false, round:1,
+    playMode:'narrative',autoCheck: false, dndDC: 10,
     gmOutput:'', lastRoll:'', resetAt:0
   };
 }
@@ -538,6 +541,7 @@ function normalizeMap(m){
         kind: t.kind === 'npc' ? 'npc' : 'pc',
         name: t.name ? String(t.name).slice(0, 24) : '',
         templateId:String(t.templateId||'').slice(0,80),
+        size:['tiny','small','medium','large','huge','gargantuan'].includes(t.size)?t.size:'medium',
         label: String(t.label || '●').slice(0, 2),
         color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#7a4a8a',
         cid: t.cid ? String(t.cid).slice(0, 40) : '',
@@ -576,6 +580,7 @@ function normalizeMap(m){
     fit: (bg.fit === 'contain' || bg.fit === 'cover') ? bg.fit : 'cover',
     dim: Math.max(0, Math.min(0.85, Number(bg.dim) || 0))
   };
+  out.terrain=window.DndTerrain?.sanitize(m.terrain,out.size)||null;
   // 战斗轮次：开关 / 第几轮 / 当前行动的棋子（存 id 而不是序号，排序变了也不会指错人）
   const cb = (m.combat && typeof m.combat === 'object') ? m.combat : {};
   out.combat = {
@@ -610,7 +615,8 @@ function normalizeState(raw){
   s.chars = Array.isArray(s.chars) ? s.chars.filter(c=>c && c.id) : [];
   s.messages = Array.isArray(s.messages) ? s.messages : [];
   s.logs = Array.isArray(s.logs) ? s.logs : [];
-  s.map = normalizeMap(s.map);
+  s.map = normalizeMap(s.map);if(['暮港 · 小镇总图','跑团桌面'].includes(s.sceneName)&&s.map.bg?.src==='assets/maps/town-square.svg'&&!s.map.at&&!s.map.tokens.length&&!Object.keys(s.map.cells).length&&!s.map.terrain&&!s.narrativeStage?.elements?.length&&!s.narrativeStage?.drawings?.length&&!s.narrativeStage?.hazards?.length&&!Object.keys(s.narrativeStage?.terrain||{}).length&&!s.narrativeScenario&&!s.scriptWorld){s.map.bg={src:'assets/maps/stage/blank.svg',fit:'contain',dim:0};s.sceneName='跑团桌面';}
+  s.playMode='narrative';s.map.combat.on=false;if(new URLSearchParams(location.search).get('prepare')==='1'&&!new URLSearchParams(location.search).get('room')){s.isGM=true;s.hostMode='human';s.autoCheck=false;}
   s.round = parseInt(s.round)||1;
   s.autoCheck = s.autoCheck !== false;                       // 缺字段的老存档按开启处理
   s.dndDC = Math.max(1, Math.min(40, parseInt(s.dndDC)||10));
@@ -678,14 +684,14 @@ function applyRemoteState(remote){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
   renderAll();
   window.EW_NET.applying = false;
-  queueAutomaticGM();
+
 }
 
 /* ===== 渲染：角色列表 ===== */
 function renderChars(){
   previewCheck();
   const box = document.getElementById('charList');
-  const visible = state.chars.filter(c=>(c.system||'coc')===state.system);
+  const visible = state.chars.filter(c=>(c.system||'coc')===state.system&&(state.isGM||canControlChar(c)));
   // 确保当前选中的角色属于本体系
   if(visible.length && !visible.some(c=>c.id===state.activeCharId)){
     const mine=visible.find(canControlChar);
@@ -693,8 +699,8 @@ function renderChars(){
   }
   if(!visible.length){
     box.innerHTML = state.system==='dnd'
-      ? '<div class="char-detail-empty">还没有冒险者<br>点击 ＋ 新建</div>'
-      : '<div class="char-detail-empty">还没有调查员<br>点击 ＋ 新建</div>';
+      ? '<div class="char-detail-empty">玩家进入时建立冒险者；主持人可从素材库布置NPC</div>'
+      : '<div class="char-detail-empty">玩家进入时建立调查员；守密人可从素材库布置NPC</div>';
   } else {
     box.innerHTML = visible.map(c=>{
       const isDnd = c.system==='dnd';
@@ -725,7 +731,7 @@ function renderChars(){
 function renderCharDetail(){
   const box = document.getElementById('charDetail');
   const c = state.chars.find(x=>x.id===state.activeCharId);
-  if(c && !canControlChar(c)){box.className='char-detail char-detail-empty';box.textContent='这是其他玩家的角色，请选择自己的角色或新建角色';return;}
+  if(c && !canControlChar(c)){box.className='char-detail char-detail-empty';box.textContent='这是其他玩家的角色，请选择自己的角色';return;}
   if(!c){ box.className='char-detail char-detail-empty'; box.textContent='选择或新建一名角色'; return; }
   box.className='char-detail';
   const isDnd = c.system==='dnd';
@@ -756,6 +762,7 @@ function renderCharDetail(){
       <div class="attr-grid dnd-attrs">
         ${DND_RULES.attributes.map(a=>`<div class="attr" data-ability="${a.key}" title="点击进行 ${a.name} 检定"><div class="attr-name">${a.abbr} ${a.name}</div><div class="attr-val">${c[a.key]!=null?c[a.key]:10}<small>(${abilityMod(c[a.key])>=0?'+':''}${abilityMod(c[a.key])})</small></div></div>`).join('')}
       </div>
+      ${slotButton(c)}
       ${weaponListHTML(c)}
     <div class="skills-title">技能 <span class="muted">（点击检定）</span></div>
       ${filter}
@@ -826,6 +833,7 @@ function barHTML(label, val, max, cls, vital){
 function renderChat(){
   const box = document.getElementById('chatArea');
   if(!box) return;
+  window.SessionDesktop?.renderJournal(state);
   // 正在往上翻旧记录时，来了新消息不该把人拽回底部
   if(!box._stickBound){
     box._stickBound = true;
@@ -837,6 +845,7 @@ function renderChat(){
   updateMapChatStatus();
   if(!state.messages.length){
     box.innerHTML = '<div class="sys-msg">— 雾渐浓，故事由此开始 —</div>';
+    window.SessionDesktop?.renderFeed(state);
     return;
   }
   box.innerHTML = state.messages.map(m=>{
@@ -847,21 +856,31 @@ function renderChat(){
     const gm = m.role==='gm'?'gm':'';
     const whisper = m.type==='whisper'?'whisper':'';
     let body='';
-    if(m.role==='gm'&&NarrativeFlow.meta(m)?.kind==='request'){body=narrativeRequestCard(m);}
+    if(NarrativeFlow.meta(m)?.kind==='proposal'){const p=NarrativeFlow.meta(m);body='<section class="action-proposal"><strong>申请行动检定 · '+esc(state.chars.find(c=>c.id===p.cid)?.name||m.author)+'</strong><p>'+esc(p.reason)+'</p><small>由主持人决定是否检定、适用规则和难度。</small>'+(state.isGM&&p.src===state.map.bg?.src?'<button class="btn" data-action-proposal="'+esc(m.id)+'">指定检定</button>'+(p.cast&&state.system==='dnd'?'<button class="btn" data-cast-proposal="'+esc(m.id)+'">确认施放</button>':''):'')+'</section>';}
+    else if(m.role==='gm'&&NarrativeFlow.meta(m)?.kind==='request'){body=narrativeRequestCard(m);}
     else if(m.type==='roll' || m.type==='rollcc' || m.type==='rolldnd'
        || m.type==='rollsan' || m.type==='rollcontest'){
       body = rollCardHTML(m.data, m.secret);
-      if(NarrativeFlow.meta(m)?.kind==='roll'){const who=state.chars.find(c=>c.id===NarrativeFlow.meta(m).cid);body='<small class="request-roll-label">'+esc((who?.name||'调查员')+' · 响应主持人检定请求')+'</small>'+body;}
+      if(NarrativeFlow.meta(m)?.kind==='roll'){const who=state.chars.find(c=>c.id===NarrativeFlow.meta(m).cid);body='<small class="request-roll-label">'+esc((who?.name||'调查员')+' · 响应主持人检定请求')+'</small>'+body+(NarrativeFlow.meta(m).weatherReasons?.length?'<p class="request-weather">'+esc(NarrativeFlow.meta(m).weatherReasons.join('；'))+'</p>':'');}
     } else {
       body = `<div class="msg-bubble">${esc(m.text)}</div>`;
     }
     return `<div class="msg ${self} ${gm} ${whisper}" data-msgid="${esc(m.id)}">
-      <div class="msg-head"><span class="msg-author">${esc(m.author)}</span><span class="msg-time">${m.time}</span></div>
+      <div class="msg-head"><span class="msg-author">${esc(m.author)}</span><span class="msg-time">${esc(m.time || (Number.isFinite(m.ts)?timeStr(new Date(m.ts)):""))}</span></div>
       ${body}
     </div>`;
   }).join('');
   box.querySelectorAll('[data-narrative-roll]').forEach(b=>b.onclick=()=>rollNarrativeRequest(b.dataset.narrativeRoll));box.querySelectorAll('[data-narrative-result]').forEach(b=>b.onclick=()=>resolveNarrativeRequest(b.dataset.narrativeResult));box.querySelectorAll('[data-narrative-cancel]').forEach(b=>b.onclick=()=>resolveNarrativeRequest(b.dataset.narrativeCancel,true));
   box.querySelectorAll('[data-narrative-push]').forEach(b=>b.onclick=()=>approveNarrativePush(b.dataset.narrativePush));
+  box.querySelectorAll('[data-cast-proposal]').forEach(b=>b.onclick=async()=>{
+   const p=NarrativeFlow.meta(state.messages.find(m=>m.id===b.dataset.castProposal));
+   if(!state.isGM||!p?.cast||p.cast.cid!==p.cid||p.src!==p.cast.src)return toast('申请已失效');
+   b.disabled=true;
+   try{await NarrativeStage.approveCast(p.cast);b.textContent='已施放';}
+   catch(error){toast(error.message);b.disabled=false;}
+  });
+  box.querySelectorAll('[data-action-proposal]').forEach(b=>b.onclick=()=>{const p=NarrativeFlow.meta(state.messages.find(m=>m.id===b.dataset.actionProposal));if(p?.src===state.map.bg?.src)openNarrativeCheck(p);else toast('场景已变化，请重新申请');});
+  window.SessionDesktop?.renderFeed(state);
   if(stick) box.scrollTop = box.scrollHeight;
   // 搜索开着的时候重绘：重新标命中项，并尽量停在原来那一条
   if(chatQuery && document.getElementById('chatSearch') && document.getElementById('chatSearch').classList.contains('on')){
@@ -919,6 +938,7 @@ function gotoChatHit(i){
 // 日志最多存 1000 条，每条消息都全量重建一遍太浪费；条数 + 末条不变就跳过
 let _logSig = '';
 function renderLog(){
+  window.SessionDesktop?.renderJournal(state);
   const box = document.getElementById('logView');
   const last = state.logs.length ? state.logs[state.logs.length-1] : null;
   const sig = state.logs.length + '|' + (last ? last.time + last.tag + last.text : '');
@@ -1103,7 +1123,7 @@ function lampIcon(p,px){
  '<path fill="none" stroke="#b48b58" d="M12 17Q7 -7 20 3Q33 -7 28 17"/><path fill="#dbb37c" d="M13 15h14l1 14H12z"/><path fill="#99704a" d="M10 15l6-6h8l6 6zM10 35l3-6h14l3 6z"/><path d="M14 16l12 12m0-12L14 28"/>';
  return `<svg class="period-lamp" aria-hidden="true" viewBox="0 0 40 40" style="position:absolute;pointer-events:none;z-index:2;left:${p.x*px}px;top:${p.y*px}px;width:${px}px;height:${px}px" stroke="#141c1c" stroke-width="1.6" stroke-linejoin="round">${art}</svg>`;
 }
-function sceneMeta(){return Fieldwork.doorMap(Fieldwork.decorate(window.EXTRA_MAPS.find(m=>m.src===state.map.bg?.src&&m.grid===state.map.size),state.mechanisms),state.doorStates,state.map);}
+function sceneMeta(){return window.DndTerrain?.geometry(state.map)||Fieldwork.doorMap(Fieldwork.decorate(window.EXTRA_MAPS.find(m=>m.src===state.map.bg?.src&&m.grid===state.map.size),state.mechanisms),state.doorStates,state.map);}
 let pendingAction=null,lastInput=null,moveTimeout;
 function actionStatus(text=''){
  const el=$('#fieldFeedback');
@@ -1149,6 +1169,7 @@ function chooseDesk(kind,key){
  deskTarget={kind,key,src:m.src,cid:activeChar()?.id};
  renderDesk();
  const side=$('.side-panel');
+  if(window.SessionDesktop){SessionDesktop.focusContext();return;}
  if(getComputedStyle(side).position==='fixed'&&!side.classList.contains('open'))$('#btnDrawer').click();
 }
 function briefWorld(){
@@ -1156,7 +1177,7 @@ function briefWorld(){
 }
 async function commitScript(draft,minutes=60){
  try{
-  if(draft?.hostMode==='ai'&&!window.EW_NET?.enabled)throw Error('AI主持需要联机房间');
+  if(draft)draft.hostMode='human';
   if(window.EW_NET?.enabled){
    const r=await fetch('api/scenes',{method:'POST',headers:roomHeaders(),body:JSON.stringify({action:draft?'new-script':'advance-script',draft,minutes,expectedElapsed:briefWorld()?.elapsed})});
    const out=await r.json();if(!r.ok)throw Error(out.error);applyRemoteState(out.state);
@@ -1231,9 +1252,9 @@ function openScript(){
  const options=arr=>arr.map(v=>'<option>'+esc(v)+'</option>').join('');
  const locations=arr=>arr.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  const maps=window.EXTRA_MAPS.filter(m=>m.objects?.length);
- openModal('剧本生成世界 · 暮港','<div class="scriptForm"><label>游玩模式<select id="casePlayMode"><option value="exploration">棋子探索 · 移动与点击目标</option><option value="narrative">地图叙事 · 文字行动与主持裁定</option></select></label><label>主持方式<select id="caseHostMode"><option value="human">真人主持</option><option value="ai">AI 主持 · 严格规则</option></select></label><label>剧情压力<select id="caseDifficulty"><option value="normal">标准 · 常规调查节奏</option><option value="hard">紧张 · 更少提示与更大威胁</option><option value="extreme">严酷 · 稀缺资源与严重后果</option></select></label><small>生成前确定，创建后固定。剧情压力作为主持参考；每次检定难度按具体行动裁定。</small><label>地下剧本<select id="casePreset"><option value="">自定义</option>'+options(Fieldwork.expeditions.map(v=>v.title))+'</select></label><label><input id="caseStar"  type="checkbox" style="width:auto">本夜毕宿五可见</label><label>案名<input id="caseName" maxlength="36" value="第十三张星图"></label><label>事件<select id="caseMode"><option value="ritual">星象召唤</option><option value="incident">生物直接造成事件</option></select></label><label>幕后存在<select id="caseActor"></select></label><label>调查起点<select id="caseStart">'+locations(maps)+'</select></label><label>事件终点<select id="caseEnd"></select></label><label id="skyLabel">虚构星象<select id="caseSky">'+options(Fieldwork.skies)+'</select></label><label id="timeLabel">交会时刻<select id="caseHour">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+Fieldwork.clock(i+1)+'</option>').join('')+'</select></label></div><details><summary>手稿安排 · 默认按剧情选择</summary><label><input type="checkbox" id="manualBooks">自定本局手稿，全部留空表示无手稿</label><div id="bookChoices"></div></details><div id="caseReview"></div>',close+'<button class="btn btn-primary" id="makeWorld">锁定剧本并生成</button>');
+ openModal('剧本生成世界 · 暮港','<div class="scriptForm"><label>游玩模式<select id="casePlayMode"><option value="exploration">跑团桌面 · 自由场景与棋子行动</option><option value="narrative">地图叙事 · 文字行动与主持裁定</option></select></label><input type="hidden" id="caseHostMode" value="human"><label>剧情压力<select id="caseDifficulty"><option value="normal">标准 · 常规调查节奏</option><option value="hard">紧张 · 更少提示与更大威胁</option><option value="extreme">严酷 · 稀缺资源与严重后果</option></select></label><small>生成前确定，创建后固定。剧情压力作为主持参考；每次检定难度按具体行动裁定。</small><label>地下剧本<select id="casePreset"><option value="">自定义</option>'+options(Fieldwork.expeditions.map(v=>v.title))+'</select></label><label><input id="caseStar"  type="checkbox" style="width:auto">本夜毕宿五可见</label><label>案名<input id="caseName" maxlength="36" value="第十三张星图"></label><label>事件<select id="caseMode"><option value="ritual">星象召唤</option><option value="incident">生物直接造成事件</option></select></label><label>幕后存在<select id="caseActor"></select></label><label>调查起点<select id="caseStart">'+locations(maps)+'</select></label><label>事件终点<select id="caseEnd"></select></label><label id="skyLabel">虚构星象<select id="caseSky">'+options(Fieldwork.skies)+'</select></label><label id="timeLabel">交会时刻<select id="caseHour">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+Fieldwork.clock(i+1)+'</option>').join('')+'</select></label></div><details><summary>手稿安排 · 默认按剧情选择</summary><label><input type="checkbox" id="manualBooks">自定本局手稿，全部留空表示无手稿</label><div id="bookChoices"></div></details><div id="caseReview"></div>',close+'<button class="btn btn-primary" id="makeWorld">锁定剧本并生成</button>');
  const q=id=>document.getElementById('case'+id);
- q('PlayMode').value=PlayMode.get(state);q('Difficulty').value=state.sessionDifficulty||'normal';q('HostMode').value=window.EW_NET?.enabled?(state.hostMode||'human'):'human';q('HostMode').querySelector('[value="ai"]').disabled=!window.EW_NET?.enabled;
+ q('PlayMode').value=PlayMode.get(state);q('Difficulty').value=state.sessionDifficulty||'normal';q('HostMode').value='human';
  q('Difficulty').closest('label').hidden=q('HostMode').value!=='ai';
  if(window.EW_NET?.enabled){
   const panel=document.createElement('div');
@@ -1250,11 +1271,11 @@ function openScript(){
     const {ticket,world:w}=await send({action:'pitch',hostMode:q('HostMode').value,playMode:q('PlayMode').value,difficulty:q('Difficulty').value,theme:panel.querySelector('input').value});
     if(!panel.isConnected)return;
     const d=w.director;
-    openModal('主持人预览 · '+esc(w.draft.title),'<p>'+esc(w.lead)+'</p><h3>证词 · '+esc(d.npc)+'</h3><p>'+esc(d.testimony)+'</p>'+notes(w.events[0])+'<h3>沿途物证</h3><p>'+esc(d.clueMap+' / '+d.clueArea+' · '+d.clue)+'</p><h3>现场与物资</h3>'+d.steps.map(v=>'<p>'+esc(v.map+' / '+v.area+' · '+v.stock)+'</p>').join('')+(w.evidenceChain||[]).map(r=>'<h3>证据链 · '+esc(r.conclusion)+'</h3>'+r.evidence.map(e=>'<p>'+esc(e.location+'：'+e.fact+'；失败后续：'+e.fallback)+'</p>').join('')).join('')+'<p>终点遭遇 · '+esc(d.monster)+' '+cellCoordLabel(d.slot.x,d.slot.y)+'</p><p>已通过地图与模型审查。按下方选择确定主持方式。</p><label><input type=checkbox id=pitchHost '+(w.draft.hostMode==='ai'?'checked':'')+'> 启用 AI 自动主持（保留所选玩法）</label><p id="pitchError"></p>','<button class="btn" id="pitchBack">重新编写</button><button class="btn btn-primary" id="pitchAccept">创建此世界</button>');
+    openModal('主持人预览 · '+esc(w.draft.title),'<p>'+esc(w.lead)+'</p><h3>证词 · '+esc(d.npc)+'</h3><p>'+esc(d.testimony)+'</p>'+notes(w.events[0])+'<h3>沿途物证</h3><p>'+esc(d.clueMap+' / '+d.clueArea+' · '+d.clue)+'</p><h3>现场与物资</h3>'+d.steps.map(v=>'<p>'+esc(v.map+' / '+v.area+' · '+v.stock)+'</p>').join('')+(w.evidenceChain||[]).map(r=>'<h3>证据链 · '+esc(r.conclusion)+'</h3>'+r.evidence.map(e=>'<p>'+esc(e.location+'：'+e.fact+'；失败后续：'+e.fallback)+'</p>').join('')).join('')+'<p>终点遭遇 · '+esc(d.monster)+' '+cellCoordLabel(d.slot.x,d.slot.y)+'</p><p>已通过地图与模型审查。按下方选择确定主持方式。</p><p id="pitchError"></p>','<button class="btn" id="pitchBack">重新编写</button><button class="btn btn-primary" id="pitchAccept">创建此世界</button>');
     $('#pitchBack').onclick=openScript;
     $('#pitchAccept').onclick=async e=>{
      const b=e.currentTarget;b.disabled=true;
-     try{const out=await send({action:'accept-pitch',ticket,host:$('#pitchHost').checked});applyRemoteState(out.state);if(b.isConnected)openScript()}
+     try{const out=await send({action:'accept-pitch',ticket,host:false});applyRemoteState(out.state);if(b.isConnected)openScript()}
      catch(err){if(b.isConnected){$('#pitchError').textContent=err.message;b.disabled=false}}
     };
    }catch(err){status.textContent=err.message}finally{button.disabled=false}
@@ -1348,6 +1369,7 @@ function renderDesk(){
   const button=form.querySelector('button');button.disabled=true;
   try{await investigate((thread?'ask:对白·':'ask:')+q);}finally{button.disabled=false;}
  };
+ window.SessionDesktop?.renderContext();
  if(box.hidden){deskTarget=null;return;}
  const t=state.map.tokens.find(v=>v.kind==='pc'&&v.cid===c.id);
  const add=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;box.append(el);return el;};
@@ -1402,10 +1424,10 @@ function renderDesk(){
   const action=(id,label)=>shortcuts.append(btn(label,()=>$('#fieldBar [data-act="'+id+'"]')?.click()));
   if(t){action('search',state.system==='dnd'?'调查搜索':'搜索物资');action('track','寻找踪迹');action('listen','侧耳倾听');action('book','调查记录');}
   shortcuts.append(btn('地点索引',openPlaceIndex),btn('背包 · '+inventory(c).length,openBag));
-  if(!t)add('small','在探索地图用移动工具点击可通行的地格放置角色。');
+  if(!t)add('small','在跑团桌面用移动工具点击可通行的地格放置角色。');
   const mission=briefWorld();
   if(mission)btn('世界 '+mission.time+' · '+mission.phase,openScript,'btn-primary');
-  if(!$('#tab-map').classList.contains('active'))btn('探索地图',showMap,'btn-primary');
+  if(!$('#tab-map').classList.contains('active'))btn('跑团桌面',showMap,'btn-primary');
   if(t&&c.system==='coc')shortcuts.append(btn('术法',()=>openMagic()));
   const more=add('details','','deskMore');
   const summary=document.createElement('summary');summary.textContent='更多行动与规则';more.append(summary);
@@ -1578,7 +1600,7 @@ function openHostItems(action='grant',target='',recipient=''){
  openModal(action==='grant'?'主持发放物品':action==='use'?'使用治疗药水':action==='consume'?'确认消耗物品':'转交物品',form,'<button class="btn" data-close>取消</button><button class="btn btn-primary" id="hostItemConfirm">确认</button>');
  if(action==='grant'){$('#hostPresetSearch').oninput=()=>{const q=$('#hostPresetSearch').value.trim().toLocaleLowerCase(),select=$('#hostItemPreset'),selected=select.value;select.innerHTML='<option value="">主持自定义物品</option>'+templates.filter(t=>t.id===selected||(t.name+' '+t.description+' '+t.source).toLocaleLowerCase().includes(q)).map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join('');select.value=selected;};}if(action==='grant')$('#hostItemPreset').onchange=()=>{const t=templates.find(t=>t.id===$('#hostItemPreset').value);$('#hostItemName').value=t?.name||'';$('#hostItemDescription').value=t?.description||'';$('#hostItemName').readOnly=$('#hostItemDescription').readOnly=!!t;$('#hostItemSource').textContent=t? t.source+(t.weight!=null?' · 单件重量 '+t.weight+'磅':''):'主持自定义，不自动获得加成或能力';};
  const operationId=window.StateSync.operationId(),revision=data.revision,sceneSrc=state.map.bg?.src;
- $('#hostItemConfirm').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{const body={action,target,operationId,revision,sceneSrc,quantity:Number($('#hostItemQty').value)};if(!['consume','use'].includes(action))body.cid=$('#hostItemOwner').value;if(action==='grant'){body.preset=$('#hostItemPreset').value;body.name=$('#hostItemName').value;body.description=$('#hostItemDescription').value;body.reason=$('#hostItemReason').value;}if(window.EW_NET?.enabled){const r=await fetch('api/gm-inventory',{method:'POST',headers:roomHeaders(),body:JSON.stringify(body)});const out=await r.json();if(!r.ok)throw Error(out.error);}else{if(NarrativeFlow.open(state.messages))throw Error('请先结算当前检定');if(action==='use'&&state.map.combat?.on)throw Error('战斗中请按行动顺序处理用药');const out=GMInventory.act(state.hostInventory,body,state.chars,state.system,'gm');state.hostInventory=out.inventory;if(out.chars)state.chars=out.chars;pushMessage({type:'chat',text:out.text,author:'主持·物品记录',role:'gm',self:true});save();renderAll();}closeModal();}catch(err){if($('#hostItemError'))$('#hostItemError').textContent=err.message;button.disabled=false;}};
+ $('#hostItemConfirm').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{const body={action,target,operationId,revision,sceneSrc,quantity:Number($('#hostItemQty').value)};if(!['consume','use'].includes(action))body.cid=$('#hostItemOwner').value;if(action==='grant'){body.preset=$('#hostItemPreset').value;body.name=$('#hostItemName').value;body.description=$('#hostItemDescription').value;body.reason=$('#hostItemReason').value;}if(window.EW_NET?.enabled){const r=await fetch('api/gm-inventory',{method:'POST',headers:roomHeaders(),body:JSON.stringify(body)});const out=await r.json();if(!r.ok)throw Error(out.error);}else{if(NarrativeFlow.open(state.messages))throw Error('请先结算当前检定');if(action==='use'&&(state.map.combat?.on||state.sessionBattle?.journal?.battle||state.narrativeScenario?.journal?.battle))throw Error('战斗中请按行动顺序处理用药');const out=GMInventory.act(state.hostInventory,body,state.chars,state.system,'gm');state.hostInventory=out.inventory;if(out.chars)state.chars=out.chars;pushMessage({type:'chat',text:out.text,author:'主持·物品记录',role:'gm',self:true});save();renderAll();}closeModal();}catch(err){if($('#hostItemError'))$('#hostItemError').textContent=err.message;button.disabled=false;}};
 }
 function inventory(c){
  if(!c)return [];
@@ -1682,6 +1704,12 @@ function objectTalked(m,c){
  return window.EW_NET?.enabled?state.discoveries?.some(v=>v.key===key):state.findings?.[key];
 }
 function talk(){return investigate('bag:'+JSON.stringify(['talk']));}
+async function askFromConversation(){
+ const form=$('#fieldAsk'),input=$('#chatInput'),q=input.value.trim(),context=form.dataset.context;
+ if(form.hidden)return toast('先选择自己的棋子或地图上的调查目标');if(!q)return toast('在对话框中填写调查问题');
+ const result=await investigate((form.dataset.thread?'ask:对白·':'ask:')+q);
+ if(result===true&&form.dataset.context===context&&input.value.trim()===q)input.value='';
+}
 function investigate(action){
  if(isNarrative())return toast('请描述行动，由主持人处理调查与检定');
  return runAction('field:'+action,'正在调查',()=>submitInvestigation(action));
@@ -1693,6 +1721,7 @@ async function submitInvestigation(action){
  if(!t||!canControlChar(c))return toast('先选择自己的角色并放置棋子');
  try{
   let message,fieldRoll;
+  if(action.startsWith('ask:'))pushMessage({type:'chat',author:c.name,self:true,secret:true,text:phrase||action.slice(4)});
   if(window.EW_NET?.enabled){
    const r=await fetch('api/scenes',{method:'POST',headers:roomHeaders(),body:JSON.stringify({action,tokenId:t.id,src:m.src,x:t.x,y:t.y})});
    const out=await r.json();if(!r.ok)throw Error(out.error);
@@ -1711,20 +1740,21 @@ async function submitInvestigation(action){
     showConversation(thread);
     if($('#askText').value.trim()===phrase)$('#askText').value='';
    }
-   return;
+   return true;
   }
   if(action.startsWith('ask:')){
    if(c.id===activeChar()?.id&&m.src===sceneMeta()?.src){
     $('#askReply').textContent=message;
     if($('#askText').value.trim()===action.slice(4))$('#askText').value='';
    }
-   return;
+   return true;
   }
+  if(window.SessionDesktop)return true;
   if(!state.isGM&&$('#tab-map').classList.contains('active')&&!action.startsWith('bag:')){
    actionStatus(message);return;
   }
   openModal(action.startsWith('bag:')?'行动结果':action.startsWith('object:')?'调查结果':'现场检定','<p>'+esc(message)+'</p>','<button class="btn" data-close>关闭</button>');
- }catch(e){toast(e.message);}
+ }catch(e){toast(e.message);return false;}
 }
 function objectSeen(m,o){
  const key=[m.id,Fieldwork.site(m,o),'object',o.x,o.y].join('|')+(o.chain?'|'+o.chain:'');
@@ -1737,7 +1767,8 @@ function inspectObject(m,o){
  openModal(o.name+' · '+coord,'<p>'+esc(passage?'暗道已经开启，可从此处往返。':seen?o.result:o.hint)+'</p>'+(seen?'':'<p class="muted-sm">移动到物件所在格或同房间上下左右相邻格，再进行调查。</p>'),'<button class="btn" data-close>关闭</button>'+(seen?'':'<button class="btn btn-primary" id="doInspect">'+esc(passage?'穿过暗道':o.verb)+'</button>'));
  if(!seen)$('#doInspect').onclick=()=>{closeModal();investigate('object:'+o.x+','+o.y);};
 }
-function personMiniature(name,resident=false){
+function personMiniature(name,resident=false,character=null){
+ if(state.system==='dnd'&&!resident&&window.DndPlayerCatalog){const c=character||state.chars.find(c=>c.name===name),classes={'野蛮人':'barbarian','吟游诗人':'bard','牧师':'cleric','德鲁伊':'druid','战士':'fighter','武僧':'monk','圣武士':'paladin','游侠':'ranger','盗贼':'rogue','术士':'sorcerer','邪术师':'warlock','法师':'wizard'},key='hero-'+(classes[c?.class]||'fighter')+'-'+(c?.gender==='female'?'female':'male'),p=window.DndPlayerCatalog[key];if(p)return `<span class="mini-figure hi pixel-mini" role="img" aria-label="${esc(name)}"><img class="pixel-strip" src="${esc(p.src)}" alt="" draggable="false"></span>`;}
  return '<img class="person-miniature" src="assets/tokens/'+(resident?'resident':'investigator')+'.svg" alt="'+esc(name)+'">';
 }
 function renderField(){
@@ -1745,6 +1776,7 @@ function renderField(){
  prepareEvidence();
  renderDesk();
  const el=document.getElementById('fieldBar'),m=sceneMeta();
+ if(state.map.terrain&&state.map.bg?.src===window.DndTerrain?.SRC){el.hidden=false;el.textContent='地形工作台 · '+DndTerrain.NAMES[state.map.terrain.kind]+' · 每格5尺 · 困难地形、水域与掩护已接入规则';return;}
  el.hidden=!!m&&!state.isGM;
  if(!m){el.textContent='当前底图没有场景数据，请主持人从「地点」进入暮港。';return;}
  const c=activeChar(),t=state.map.tokens.find(t=>t.cid===c?.id);
@@ -1824,8 +1856,8 @@ function renderField(){
   }
   if(act==='rules'){
    const rules=state.system==='dnd'?
-    '<p>发现隐藏物件用感知（察觉），根据细节推断藏匿处用智力（调查）。辨认足迹用感知（生存），听门后的谈话用感知（察觉）。</p><p>D20 + 属性调整值 + 适用的熟练加值 ≥ DC。当前 DC '+state.dndDC+'。常用难度为 5、10、15、20、25、30。</p><small>SRD 5.1 · PDF 第 77、82、94 页</small>':
-    '<p>寻找隐藏物品用侦查，辨认脚印用追踪，辨听声音用聆听。普通检定掷 D100，按技能值、二分之一和五分之一判定普通、困难和极限成功。</p><p>本场景自动修正（房规）按同一区域、同一行动判断。相邻同伴曾尝试但未发现时奖励一骰，战斗中惩罚一骰，两者抵消。右栏加减按钮仅用于手动检定。</p><p>搜索失败后，可花额外时间彻查一次。孤注一掷失败的后果由守密人裁定。</p><small>COC 7 快速开始规则 · PDF 第 11、23 页。基础技能值来自本地技能表。</small>';
+    '<p>发现隐藏物件用感知（察觉），根据细节推断藏匿处用智力（调查）。辨认足迹用感知（生存），听门后的谈话用感知（察觉）。</p><p>D20 + 属性调整值 + 适用的熟练加值 ≥ DC。当前 DC '+state.dndDC+'。常用难度为 5、10、15、20、25、30。</p>':
+    '<p>寻找隐藏物品用侦查，辨认脚印用追踪，辨听声音用聆听。普通检定掷 D100，按技能值、二分之一和五分之一判定普通、困难和极限成功。</p><p>本场景自动修正（房规）按同一区域、同一行动判断。相邻同伴曾尝试但未发现时奖励一骰，战斗中惩罚一骰，两者抵消。右栏加减按钮仅用于手动检定。</p><p>搜索失败后，可花额外时间彻查一次。孤注一掷失败的后果由守密人裁定。</p>';
    openModal('探索规则',rules+'<hr><p>本场景约定：每个区域每人每种行动一次，共用同一处物资。物资和声音、足迹是场景线索，不代表其他玩家的实时行踪。物资不自动改变属性。</p>','<button class="btn" data-close>关闭</button>');return;
   }
   if(act==='book')return openInvestigationRecords();
@@ -1835,6 +1867,7 @@ function renderField(){
 
 let cameraScene;
 function renderMap(force){
+  if(isNarrative())return;
   if(cameraScene!==state.map.bg?.src){actionStatus();cameraScene=state.map.bg?.src;requestAnimationFrame(focusBoard);}
   renderField();
   const grid = document.getElementById('mapGrid');
@@ -1858,6 +1891,7 @@ function renderMap(force){
   grid.style.gridTemplateRows = `repeat(${size}, ${px}px)`;
   grid.style.width = size*px+'px';
   grid.style.height = size*px+'px';
+  grid.dataset.terrain=state.map.bg?.src===window.DndTerrain?.SRC?state.map.terrain?.kind||'':'';
   // 放大后在格子够大时标出坐标（列字母 / 行号），便于说“我在 D7”
   const showLabel = px >= 24;
   const parts = [];
@@ -1866,7 +1900,8 @@ function renderMap(force){
       const marked = mapCellMarked(x,y) ? ' marked' : '';
       const colLbl = (showLabel && y===0) ? ` data-col="${colName(x)}"` : '';
       const rowLbl = (showLabel && x===0) ? ` data-row="${y+1}"` : '';
-      parts.push(`<div class="cell${marked}"${colLbl}${rowLbl} data-x="${x}" data-y="${y}"></div>`);
+      const terrain=grid.dataset.terrain?state.map.terrain?.cells[x+','+y]||'floor':'',hint=window.DndTerrain?.TILES[terrain]||'';
+      parts.push(`<div class="cell${marked}"${colLbl}${rowLbl} data-x="${x}" data-y="${y}" data-terrain="${terrain}" ${hint?'title="'+esc(hint)+'"':''}></div>`);
     }
   }
   const tp = Math.round(Math.min(px*.94, Math.max(34,px*.84),68));
@@ -1879,10 +1914,12 @@ function renderMap(force){
     const pct = hasHp ? Math.max(0, Math.min(100, Math.round(hp / max * 100))) : 0;
     const dead = hasHp && hp <= 0 ? ' down' : '';
     const cur = cb.on && cb.cur === t.id ? ' cur' : '';
-    const miniature=npc?monsterMiniature(t):personMiniature(name,false);
+    const miniature=npc?monsterMiniature(t):personMiniature(name,false,charOfToken(t));
     const tier=npc&&/首领/.test(t.name)?' boss':npc&&/精英/.test(t.name)?' elite':'';
-    parts.push(`<div class="token${npc?' npc mini-token sz-'+(window.tokenSize?window.tokenSize(t.templateId):'medium'):''}${tier}${dead}${cur}" data-token="${esc(t.id)}" data-kind="${npc?'npc':'pc'}" data-name="${esc(t.name||'')}" data-cid="${esc(t.cid||'')}" data-x="${t.x}" data-y="${t.y}" title="${esc(name)}（${cellCoordLabel(t.x,t.y)}）"
-      style="left:${t.x*px + Math.round((px-tp)/2)}px;top:${t.y*px + Math.round((px-tp)/2)}px;width:${tp}px;height:${tp}px;background:${esc(t.color||'#7a4a8a')};font-size:${Math.max(8,Math.round(px*0.42))}px">${miniature||esc(t.label||'●')}</div>`);
+    const dnd=state.system==='dnd'&&window.DndCombat,foot=dnd?DndCombat.footprint(t,state.dndCombat?.cellFeet||5):{n:1},box=dnd?px*foot.n:tp;
+    const ratio=npc?(/adult-red/.test(t.templateId)?3.4:/young-.*dragon/.test(t.templateId)?2.5:/hydra/.test(t.templateId)?3.2:({tiny:.75,small:1.05,medium:1.6,large:2.25,huge:3.2,gargantuan:4.3}[window.DndCombat?.model(t)?.size]||1.6)):({small:1.0,large:2.3,huge:3.3}[t.size]||1.6);
+    parts.push(`<div class="token${npc?' npc mini-token sz-'+(window.tokenSize?window.tokenSize(t.templateId):'medium'):''}${tier}${dead}${cur}${dnd?' dnd-footprint':''}" data-token="${esc(t.id)}" data-kind="${npc?'npc':'pc'}" data-name="${esc(t.name||'')}" data-cid="${esc(t.cid||'')}" data-x="${t.x}" data-y="${t.y}" title="${esc(name)}（${cellCoordLabel(t.x,t.y)}）"
+      style="left:${t.x*px + (dnd?0:Math.round((px-tp)/2))}px;top:${t.y*px + (dnd?0:Math.round((px-tp)/2))}px;width:${box}px;height:${box}px;--figure-height:${Math.round(px*ratio)}px;--dnd-ground:${Math.round(box/2)}px;background:${esc(t.color||'#7a4a8a')};font-size:${Math.max(8,Math.round(px*0.42))}px">${miniature||esc(t.label||'●')}</div>`);
   });
   const geometry=(window.EXTRA_MAPS||[]).find(m=>m.src===state.map.bg?.src&&m.grid===size);
   if(geometry)for(const p of geometry.portals||[]){if(!state.isGM&&state.map.fog?.on&&!state.map.fog.cells[p.x+','+p.y])continue;parts.push(`<button class="map-portal" data-portal="${esc(p.target)}" data-kind="${esc(p.kind)}" data-edge="${p.x<3?'left':p.x>=state.map.size-3?'right':''} ${p.y<2?'top':''}" data-return="${p.label.startsWith('返回')}" aria-label="${esc(p.label)}" style="left:${p.x*px}px;top:${p.y*px}px;width:${px}px;height:${px}px"></button>`);}
@@ -1948,6 +1985,7 @@ function tokenInitBase(t){
   return dex??10;
 }
 function combatOrder(){
+  if(state.system==='dnd'&&state.dndCombat?.on&&state.dndCombat.order)return state.dndCombat.order.map(id=>state.map.tokens.find(t=>t.id===id)).filter(Boolean);
   return state.map.tokens.slice().sort((a,b)=>{
     const ia = a.init==null ? -999 : a.init;
     const ib = b.init==null ? -999 : b.init;
@@ -1956,6 +1994,7 @@ function combatOrder(){
   });
 }
 function rollInitiative(){
+  if(state.system==='dnd'&&window.DndMonsterUI)return window.DndMonsterUI.send('start');
   if(!state.isGM){ toast('只有守密人 (GM) 能投先攻'); return; }
   const ts = now();
   const dnd = state.system === 'dnd';
@@ -1987,6 +2026,7 @@ function markActed(id){
 }
 // 推进到下一位还没行动的棋子；一圈走完就进下一轮并清空「已行动」
 function combatNext(reason){
+  if(state.system==='dnd'&&state.dndCombat?.on)return window.DndMonsterUI.send('next');
   if(!state.isGM){ toast('只有守密人 (GM) 能推进回合'); return; }
   const cb = state.map.combat;
   if(!cb || !cb.on){ toast('还没有开始战斗'); return; }
@@ -2018,6 +2058,7 @@ function combatSkip(){
 }
 // 延迟：本回合让过，排到这一轮最后（用 init 微调实现，轮末自动恢复原始先攻）
 function combatDelay(){
+  if(state.system==='dnd'&&state.dndCombat?.on)return toast('按 DND 5e 先攻顺序行动；可选择跳过当前回合');
   if(!state.isGM){ toast('只有守密人 (GM) 能操作回合'); return; }
   const cb = state.map.combat;
   if(!cb || !cb.on){ toast('还没有开始战斗'); return; }
@@ -2040,6 +2081,7 @@ function combatDelay(){
   addLog('COMBAT', `${tokenName(cur)} 延迟行动`, 'gm');
 }
 function endCombat(){
+  if(state.system==='dnd'&&state.dndCombat?.on)return window.DndMonsterUI.send('end');
   if(!state.isGM){ toast('只有守密人 (GM) 能结束战斗'); return; }
   const cb = state.map.combat;
   if(!cb || !cb.on) return;
@@ -2074,9 +2116,9 @@ function renderInitBar(){
       <div class="init-actions">
         ${state.isGM ? `
         <button class="tool" id="btnInitNext" title="轮到下一位（当前这位记为已行动）">下一回合 ▶</button>
-        <button class="tool" id="btnInitSkip" title="当前这位放弃这一回合">⏭ 跳过</button>
+        ${state.system==='dnd'&&state.dndCombat?.on?'':`<button class="tool" id="btnInitSkip" title="当前这位放弃这一回合">⏭ 跳过</button>
         <button class="tool" id="btnInitDelay" title="当前这位让过，排到本轮最后">⏳ 延迟</button>
-        <button class="tool" id="btnInitRoll" title="重新为场上棋子投先攻">↻ 先攻</button>
+        <button class="tool" id="btnInitRoll" title="重新为场上棋子投先攻">↻ 先攻</button>`}
         <button class="tool" id="btnInitPanel" title="血量与名单">名单</button>
         <button class="tool" id="btnInitEnd" title="结束战斗">✕ 结束</button>
         ` : `<button class="tool" id="btnInitPanel" title="查看当前名单">名单</button>`}
@@ -2450,6 +2492,7 @@ function coverAll(){
 }
 
 function monsterMiniature(t){
+ if(state.system==='dnd'&&window.DndPixelCatalog?.[t.templateId]){const p=window.DndPixelCatalog[t.templateId];return `<span class="mini-figure hi pixel-mini" role="img" aria-label="${esc(t.name||'怪物棋子')}"><img class="pixel-strip" src="${esc(p.src)}" alt="" draggable="false"></span>`;}
  const list=MONSTER_SETS[state.system==='dnd'?'dnd':'coc'];
  const m=[...MONSTER_SETS.coc,...MONSTER_SETS.dnd].find(v=>v.id===t.templateId)||list.find(v=>String(t.name||'').startsWith(v.name));
  const b=window.Bestiary[m?.id]||{};
@@ -2517,6 +2560,8 @@ function openTokenMenu(t, x, y){
   const max = tokenHpMax(t), hp = tokenHp(t);
   const items = [];
   if(isGM){
+    if(state.system==='dnd'&&window.DndMonsterUI)items.push({icon:'◇',label:'防御、体型与状态',id:'dnd-defense',fn:()=>window.DndMonsterUI.defense(t)});
+    if(state.system==='dnd'&&t.kind==='npc'&&window.DndMonsterUI)items.push({icon:'⚔',label:'选择攻击与吐息',id:'dnd-actions',fn:()=>window.DndMonsterUI.select(t.id)});
     if(!isPc&&monsterFor(t))items.push({icon:'◇',label:'怪物能力与伤害裁定',id:'resolve',fn:()=>monsterRuling(t,monsterFor(t))});
     items.push({ icon:'✏️', label:'改名字', id:'rename', fn:()=>{
       const v = prompt('给这个棋子起个名字：', tokenName(t));
@@ -2553,7 +2598,7 @@ function openTokenMenu(t, x, y){
       save(); renderMap();
     }});
   }
-  if(isGM && !isPc){
+  if(isGM && !isPc && !state.dndCombat?.on){
     items.push({ icon:'⚔️', label:'设为当前行动者', id:'setcur', fn:()=>{
       state.map.combat.on = true;
       state.map.combat.cur = t.id;
@@ -2583,8 +2628,8 @@ function moveTokenEl(id, x, y){
   const tok = state.map.tokens.find(t => t.id === id) || { id, kind:'pc', cid:'' };
   for(const el of grid.children){
     if(el.dataset && el.dataset.token===id){
-      el.style.left = (x*px + Math.round((px-tp)/2))+'px';
-      el.style.top  = (y*px + Math.round((px-tp)/2))+'px';
+      el.style.left = (x*px + (state.system==='dnd'?0:Math.round((px-tp)/2)))+'px';
+      el.style.top  = (y*px + (state.system==='dnd'?0:Math.round((px-tp)/2)))+'px';
       el.dataset.x = x; el.dataset.y = y;
       el.title = tokenName(tok) + '（' + cellCoordLabel(x,y) + '）';
       return;
@@ -2610,7 +2655,7 @@ function updateMapHint(x, y, extra){
     el.textContent = seg.join(' · ');
   } else {
     const geometry=(window.EXTRA_MAPS||[]).find(m=>m.src===state.map.bg?.src);
-    el.textContent = `网格 ${state.map.size}×${state.map.size}${geometry?.metersPerCell?' · 每格'+geometry.metersPerCell+'米':''} · 棋子 ${state.map.tokens.length}`;
+    el.textContent = `网格 ${state.map.size}×${state.map.size}${state.system==='dnd'?' · 战斗网格每格'+(state.dndCombat?.cellFeet||5)+'尺':geometry?.metersPerCell?' · 每格'+geometry.metersPerCell+'米':''} · 棋子 ${state.map.tokens.length}`;
   }
 }
 function fitMapZoom(){
@@ -3752,7 +3797,7 @@ function saveChar(c, isNew){
   c.system = 'coc';
   if(!c.color) c.color = COLORS[Math.floor(Math.random()*COLORS.length)];
   if(isNew){ state.chars.push(c); state.activeCharId = c.id; }
-  save(); renderChars(); renderMap(true); closeModal(); toast(isNew?'调查员已创建':'角色卡已保存');
+  save(); closeModal(); renderAll(); toast(isNew?'调查员已创建':'角色卡已保存');
 }
 
 /* ---------- 冒险者编辑弹窗 ---------- */
@@ -3774,8 +3819,11 @@ function openDNDCharModal(c, isNew){
         <option value="" ${cls?'':'selected'}>（未选择）</option>
         ${classNames.map(n=>`<option value="${esc(n)}" ${n===cls?'selected':''}>${esc(n)}</option>`).join('')}
       </select></label>
+      <label>体型<select id="f_size"><option value="medium" ${c.size!=='small'?'selected':''}>中型（人类、精灵、矮人等）· 1格</option><option value="small" ${c.size==='small'?'selected':''}>小型（半身人、侏儒等）· 1格</option></select></label>
+      <label>棋子造型<select id="f_gender"><option value="male" ${c.gender!=='female'?'selected':''}>男</option><option value="female" ${c.gender==='female'?'selected':''}>女</option></select></label>
+      <div class="full dnd-character-preview"><img id="dndCharPreview" alt="职业棋子造型"><small>造型体现职业特色；护甲、武器与能力以角色卡实际配置为准。</small></div>
       <label>等级<input type="number" id="f_level" value="${clampInt(c.level,1,20,1)}" min="1" max="20"></label>
-      <label>生命骰<select id="f_hd">
+      <label>移动速度（尺，按种族与职业）<input id="f_speed" type="number" min="0" max="300" value="${c.speed??30}"></label><details class="full"><summary>感官范围 · 按种族与实际能力填写</summary><label>黑暗视觉（尺）<input id="f_darkvision" type="number" min="0" max="300" value="${c.darkvision||0}"></label><label>盲视（尺）<input id="f_blindsight" type="number" min="0" max="300" value="${c.blindsight||0}"></label><small>0表示未记录该能力；不根据职业造型授予感官能力。</small></details><label>生命骰<select id="f_hd">
         ${hitDiceFaces.map(n=>`<option value="${n}" ${n===d0.hd?'selected':''}>d${n}</option>`).join('')}
       </select></label>
       <label>护甲<select id="f_armor">
@@ -3788,6 +3836,7 @@ function openDNDCharModal(c, isNew){
         <button type="button" class="btn btn-ghost btn-mini" id="btnRollAttr">🎲 4D6 取高 3</button>
         <button type="button" class="btn btn-ghost btn-mini" id="btnStdArray">📋 标准数组</button>
       </div>
+      <p class="muted-sm full">填写包含种族调整的最终属性；标准数组与掷骰只提供基础数值，种族特性和背景按规则书确认。</p>
       <div class="attr-inputs full six">
         ${DND_RULES.attributes.map(a=>`
           <label class="attr-in"><span>${a.abbr}<em>${a.name}</em></span>
@@ -3806,12 +3855,12 @@ function openDNDCharModal(c, isNew){
         <div class="rules-body">
           <p><b>属性</b>：掷 <code>4D6 取高 3</code> 六次，或直接用标准数组 15/14/13/12/10/8 自行分配。属性修正 = ⌊(属性−10)/2⌋。</p>
           <p><b>生命</b>：1 级取生命骰最大值 + CON 修正，之后每级加 ⌊生命骰/2⌋+1+CON 修正。生命骰由职业决定（野蛮人 d12，战士 d10，法师 d6…）。</p>
-          <p><b>AC</b>：护甲基础值 + DEX 修正（重甲有上限）+ 盾牌 2 + 额外加值。</p>
+          <p><b>AC</b>：护甲基础值 + 适用的DEX修正（中甲通常最多+2，重甲不加DEX）+ 盾牌 2 + 额外加值。</p>
           <p><b>熟练</b>：1–4 级 +2，5–8 级 +3，9–12 级 +4，13–16 级 +5，17–20 级 +6。检定 = d20 + 属性修正（熟练再加熟练加值）对比 DC。</p>
         </div>
       </details>
 
-      <div class="section-label">技能（关联属性 + 是否熟练）
+      <div class="full class-skill-picker" id="classSkillPicker"></div><div class="section-label">其他熟练／技能（背景、种族等按规则确认）
         <button type="button" class="btn btn-ghost btn-mini" id="btnLoadSkills">⚔ 载入标准技能</button>
       </div>
       <div class="full skill-editor-wrap">
@@ -3823,15 +3872,20 @@ function openDNDCharModal(c, isNew){
       <div class="full weapon-editor" id="weaponEditor">${weaponRows(c.weapons, '力量')}</div>
       <button type="button" class="btn btn-ghost btn-mini full" id="btnAddWeapon">＋ 添加武器</button>
 
+      <section class="full" id="knownAbilities">已学法术与能力<input type="search" placeholder="按角色卡搜索并添加，例如火球术"><div class="cast-results"></div></section>
       <label class="full">背景 / 备注<textarea id="f_notes" placeholder="人物背景、羁绊…">${esc(c.notes||'')}</textarea></label>
     </div>
     <datalist id="dndSkillList">${DND_RULES.skills.map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist>`;
   const foot = `<button class="btn" data-close>取消</button><button class="btn btn-primary" id="btnSaveChar">${isNew?'创建':'保存'}</button>`;
   openModal(isNew?'创建冒险者':'编辑冒险者', body, foot);
+  AbilityPanel.editKnown(c);
+  const paintClassSkills=()=>{const cls=document.getElementById('f_class').value,r=DndCharacterRules.classes[cls],picked=c.class===cls&&c.classSkillProfs?.length?c.classSkillProfs:r?.recommended||[];document.getElementById('classSkillPicker').innerHTML=r?'<strong>职业技能 · 选择'+r.count+'项（可调整推荐配置）</strong><div>'+r.skills.map(name=>'<label><input type="checkbox" data-class-skill="'+esc(name)+'" '+(picked.includes(name)?'checked':'')+'>'+esc(name)+'</label>').join('')+'</div><small>豁免熟练随职业自动记录。其他熟练项请与主持人确认。</small>':'<small>先选择职业，再确认职业技能。</small>';};document.getElementById('f_class').addEventListener('change',paintClassSkills);paintClassSkills();
+
 
   const f = id => document.getElementById('f_'+id);
   const num = id => clampInt(f(id).value, -999, 999, 0);
 
+  let hpManuallyEdited=false;f('hp').addEventListener('input',()=>hpManuallyEdited=true);
   function deriveNow(sync){
     const attrs = {};
     DND_RULES.attributes.forEach(a=>attrs[a.key] = num(a.key));
@@ -3847,7 +3901,7 @@ function openDNDCharModal(c, isNew){
       <div><b>${d.init>=0?'+':''}${d.init}</b><span>先攻</span></div>
       <div><b>d${d.hd}</b><span>生命骰</span></div>`;
     if(sync){
-      if(document.activeElement !== f('hpMax')) f('hpMax').value = d.hpMax;
+      if(document.activeElement !== f('hpMax')) f('hpMax').value = d.hpMax;if(isNew&&!hpManuallyEdited)f('hp').value=d.hpMax;
       f('profBonus').value = d.profBonus;
     }
     return d;
@@ -3879,7 +3933,7 @@ function openDNDCharModal(c, isNew){
   };
   document.getElementById('btnLoadSkills').onclick = ()=>{
     const have = new Set(readDndSkills().map(s=>s.name));
-    const prof = DND_RULES.classSkills[f('class').value] || [];
+    const prof = Array.from(document.querySelectorAll('[data-class-skill]:checked')).map(e=>e.dataset.classSkill);
     const add = DND_RULES.skills.filter(s=>!have.has(s.name))
       .map(s=>({ name:s.name, ability:s.ability, proficient:prof.includes(s.name) }));
     if(!add.length){ toast('标准技能已全部载入'); return; }
@@ -3900,15 +3954,20 @@ function openDNDCharModal(c, isNew){
 
   document.getElementById('btnRandName').onclick = ()=>{ f('name').value = randomDndName(); };
 
+  const showAppearance=()=>{const classes={'野蛮人':'barbarian','吟游诗人':'bard','牧师':'cleric','德鲁伊':'druid','战士':'fighter','武僧':'monk','圣武士':'paladin','游侠':'ranger','盗贼':'rogue','术士':'sorcerer','邪术师':'warlock','法师':'wizard'},key='hero-'+(classes[f('class').value]||'fighter')+'-'+f('gender').value,art=window.DndPlayerCatalog?.[key];const img=document.getElementById('dndCharPreview');img.hidden=!art;if(art)img.src=art.still;};
+  f('gender').onchange=showAppearance;f('class').addEventListener('change',showAppearance);showAppearance();
   deriveNow(false);
 }
 
 function saveDNDChar(c, isNew){
   const f = id => document.getElementById('f_'+id);
   const read = (id, min, max, dflt) => clampInt(f(id).value, min, max, dflt);
+  if(isNew&&!f('class').value)return toast('请选择职业');const classRule=DndCharacterRules.classes[f('class').value],classChoices=Array.from(document.querySelectorAll('[data-class-skill]:checked')).map(e=>e.dataset.classSkill);if(isNew&&classRule&&classChoices.length!==classRule.count)return toast('该职业需选择'+classRule.count+'项职业技能');
   c.name = f('name').value.trim().slice(0,24) || '无名冒险者';
   c.role = f('role').value.trim().slice(0,32) || f('class').value;
   c.class = f('class').value;
+  c.gender = f('gender')?.value==='female'?'female':'male';
+  c.size = f('size')?.value==='small'?'small':'medium';
   c.level = read('level', 1, 20, 1);
   c.hd = parseInt(f('hd').value) || DND_RULES.hitDice[c.class] || 8;
   c.armor = f('armor').value;
@@ -3921,13 +3980,15 @@ function saveDNDChar(c, isNew){
   c.hpMax = read('hpMax', 1, 999, d.hpMax);
   c.hp = Math.min(c.hpMax, read('hp', 0, 999, c.hpMax));
   c.init = d.init;
-  c.skills = readDndSkills();
+  c.speed = read('speed',0,300,30);c.darkvision=read('darkvision',0,300,0);c.blindsight=read('blindsight',0,300,0);
+  c.abilityIds=JSON.parse($('#knownAbilities').dataset.ids);
+  c.classSkillProfs=classChoices;const manual=readDndSkills();c.skills=DND_RULES.skills.map(s=>({...s,proficient:classChoices.includes(s.name)||manual.some(m=>m.name===s.name&&m.proficient)})).concat(manual.filter(m=>!DND_RULES.skills.some(s=>s.name===m.name)));c.saveProfs=DndCharacterRules.saves(c);
   c.weapons = readWeapons();
   c.notes = f('notes').value;
   c.system = 'dnd';
   if(!c.color) c.color = COLORS[Math.floor(Math.random()*COLORS.length)];
   if(isNew){ state.chars.push(c); state.activeCharId = c.id; }
-  save(); renderChars(); renderMap(true); closeModal(); toast(isNew?'冒险者已创建':'角色卡已保存');
+  save(); closeModal(); renderAll(); if(!isNew)toast('角色卡已保存');
 }
 
 function defaultChar(){
@@ -3986,15 +4047,22 @@ function monsterRuling(t,m){
 }
 function monsterProfile(m,i){
  const v=window.Bestiary[m.id];
- return `<div class="specimen"><img class="${v.artHi?'plate':''}" src="${v.artHi||v.art}" alt="${esc(m.name)}"><div><small>${esc(v.kind)} · ${esc(v.habitat)}${v.speed?' · 移动 '+v.speed+' 尺'+(m.id==='dnd-giant-spider'?' / 攀爬 30 尺':''):''}</small><p>踪迹　${esc(v.sign)}<br>习性　${esc(v.habit)}</p>${i>=0?'<button class="btn" data-deploy="'+i+'">放置棋子</button>':''}</div></div>`;
+ const movement=m.speed?Object.entries(m.speed).map(([kind,value])=>({walk:'步行',fly:'飞行',swim:'游泳',climb:'攀爬',burrow:'掘穴'}[kind]||kind)+' '+String(value).replace(' ft.',' 尺')).join(' / '):v.speed?'移动 '+v.speed+' 尺'+(m.id==='dnd-giant-spider'?' / 攀爬 30 尺':''):'';
+ return `<div class="specimen"><img class="${v.artHi?'plate':''}" src="${v.artHi||v.art}" alt="${esc(m.name)}"><div><small>${esc(v.kind)} · ${esc(v.habitat)}${movement?' · '+esc(movement):''}</small><p>踪迹　${esc(v.sign)}<br>习性　${esc(v.habit)}</p>${i>=0?'<button class="btn" data-deploy="'+i+'">放置棋子</button>':''}</div></div>`;
+}
+function monsterSpecialActions(m,i){
+ const abilities={str:'力量',dex:'敏捷',con:'体质',int:'智力',wis:'感知',cha:'魅力'};
+ return (m.specialActions||[]).map((a,j)=>`<div class="monster-save-action"><strong>${esc(a.name)}</strong>${a.recharge?' · 充能 '+esc(a.recharge):''}<p>${esc(a.area)} · DC ${a.save.dc} ${esc(abilities[a.save.ability])}豁免${a.damage?' · '+esc(a.damage):''}</p><p class="muted-sm">${esc(a.note)}由目标进行豁免，主持人确认范围与结算。${a.damage?` <button class="btn" data-monster-save-damage="${i}:${j}">掷伤害</button>`:''}</p></div>`).join('');
 }
 function openMonsterBook(){
  if(!state.isGM)return toast('怪物能力由主持人查看');
  const list=MONSTER_SETS[state.system==='dnd'?'dnd':'coc'];
- openModal('怪物图录 · '+(state.system==='dnd'?'D&D 5e':'COC 七版'),`<p class="muted-sm">地点、踪迹与习性为暮港原创遭遇建议，实际出场以剧本为准。规则来源逐条标注。</p><label>查找怪物<input id="monsterSearch" placeholder="名称、地点、习性或能力"></label><label>攻击目标AC（DND）<input id="monsterTargetAC" type="number" min="1" max="40" value="10"></label><p class="muted-sm">攻击和伤害分开投掷；暴击时伤害骰翻倍。特殊能力、抗性、法术与COC对抗由主持人按来源执行。</p><div id="monsterBookRows">${list.map((m,i)=>`<section data-monster-entry="${esc(m.name+' '+m.traits+' '+Object.values(window.Bestiary[m.id]).join(' '))}" style="padding:12px 0;border-bottom:1px solid var(--line)"><h3>${esc(m.name)} · HP ${m.hp}${m.ac?' · AC '+m.ac:''}</h3>${monsterProfile(m,i)}${dossier(m)}<p class="muted-sm">${m.official?'已核对官方条目':'自定义预设'} · ${esc(m.source)}</p><p>${esc(m.traits)}</p>${m.attacks.map((attack,j)=>`<p>${esc(attack.name)} · ${attack.bonus!=null?'攻击+'+attack.bonus:'技能'+attack.skill+'%'} · ${esc(attack.damage)} <button class="btn" data-monster-attack="${i}:${j}">攻击检定</button> <button class="btn" data-monster-damage="${i}:${j}">伤害</button>${state.system==='dnd'?` <button class="btn" data-monster-critical="${i}:${j}">暴击伤害</button>`:''}</p>`).join('')}</section>`).join('')}</div>`,'<button class="btn" data-close>关闭</button>');
+ openModal('怪物图录 · '+(state.system==='dnd'?'D&D 5e':'COC 七版'),`<p class="muted-sm">地点、踪迹与习性为暮港原创遭遇建议，实际出场以剧本为准。规则来源逐条标注。</p><label>查找怪物<input id="monsterSearch" placeholder="名称、地点、习性或能力"></label><label>攻击目标AC（DND）<input id="monsterTargetAC" type="number" min="1" max="40" value="10"></label><p class="muted-sm">攻击和伤害分开投掷；暴击时伤害骰翻倍。特殊能力、抗性、法术与COC对抗由主持人按来源执行。</p><div id="monsterBookRows">${list.map((m,i)=>`<section data-monster-entry="${esc(m.name+' '+m.traits+' '+Object.values(window.Bestiary[m.id]).join(' '))}" style="padding:12px 0;border-bottom:1px solid var(--line)"><h3>${esc(m.name)} · HP ${m.hp}${m.ac?' · AC '+m.ac:''}</h3>${monsterProfile(m,i)}${dossier(m)}<p class="muted-sm">${m.official?'已核对官方条目':'自定义预设'} · ${esc(m.source)}</p><p>${esc(m.traits)}</p>${m.attacks.map((attack,j)=>`<p>${esc(attack.name)} · ${attack.bonus!=null?'攻击+'+attack.bonus:'技能'+attack.skill+'%'} · ${esc(attack.damage)} <button class="btn" data-monster-attack="${i}:${j}">攻击检定</button> <button class="btn" data-monster-damage="${i}:${j}">伤害</button>${state.system==='dnd'?` <button class="btn" data-monster-critical="${i}:${j}">暴击伤害</button>`:''}</p>`).join('')}${monsterSpecialActions(m,i)}</section>`).join('')}</div>`,'<button class="btn" data-close>关闭</button>');
  document.getElementById('monsterSearch').oninput=e=>document.querySelectorAll('[data-monster-entry]').forEach(row=>row.hidden=!row.dataset.monsterEntry.includes(e.target.value.trim()));
  if(state.system==='coc'){document.getElementById('monsterTargetAC').closest('label').hidden=true;window.setupCodex(list);}
  document.getElementById('monsterBookRows').onclick=e=>{
+ const specialButton=e.target.closest('[data-monster-save-damage]');
+ if(specialButton){const [i,j]=specialButton.dataset.monsterSaveDamage.split(':').map(Number),m=list[i],action=m.specialActions[j];rollExpression(action.damage,document.getElementById('secretRoll').checked,m.name+' · '+action.name+'（按目标豁免结算）');return;}
  const deploy=e.target.closest('[data-deploy]');
  if(deploy){const m=list[Number(deploy.dataset.deploy)];npcDraft={name:m.name,glyph:m.glyph,color:m.color,hp:m.hp,templateId:m.id};closeModal();setToolTo('npc');toast('点击可通行格放置'+m.name);return;}
  const button=e.target.closest('[data-monster-attack],[data-monster-damage],[data-monster-critical]');if(!button)return;const key=button.dataset.monsterAttack||button.dataset.monsterDamage||button.dataset.monsterCritical;const [i,j]=key.split(':').map(Number),m=list[i],attack=m.attacks[j];const secret=document.getElementById('secretRoll').checked;
@@ -4007,9 +4075,10 @@ function openMonsterPicker(){
   if(!state.isGM){ toast('只有守密人 (GM) 能放怪物'); return; }
   const list = MONSTER_SETS[state.system === 'dnd' ? 'dnd' : 'coc'];
   const body = `<div class="form-grid">
-      <div class="section-label">选择要放置的怪物</div>
+      <div class="section-label">选择要放置的怪物 · ${list.length} 种</div>
+      <label class="full">查找怪物<input id="npcSearch" placeholder="名称、能力或出没地点"></label>
       <div class="full npc-picker">${list.map((m,i)=>
-        `<button type="button" class="npc-chip" data-i="${i}">
+        `<button type="button" class="npc-chip" data-i="${i}" data-search="${esc(m.name+' '+m.traits+' '+window.Bestiary[m.id].habitat)}">
            <img width="44" height="48" src="${window.Bestiary[m.id].artHi||window.Bestiary[m.id].art}" alt=""><span>${esc(m.name)} · HP ${m.hp}${m.ac?' · AC '+m.ac:''}</span>
          </button>`).join('')}</div>
       <button class="btn full" id="btnMonsterBook">怪物图录与规则来源</button>
@@ -4024,6 +4093,7 @@ function openMonsterPicker(){
       setToolTo('npc'); closeModal(); toast(`点地图放「${m.name}」，可连续放`);
     };
   });
+  document.getElementById('npcSearch').oninput=e=>document.querySelectorAll('.npc-chip').forEach(b=>b.hidden=!b.dataset.search.includes(e.target.value.trim()));
   document.getElementById('btnMonsterBook').onclick=openMonsterBook;
   document.getElementById('f_npcName').onkeydown = e=>{
     if(e.key !== 'Enter') return;
@@ -4073,7 +4143,7 @@ function placeTokenAt(x, y){
     id: genTokenId(), x, y, kind:'pc',
     label: c ? c.name.slice(0,1) : '⬤',
     color: c ? (c.color || '#7a4a8a') : '#7a4a8a',
-    cid, hp: c ? (parseInt(c.hp)||0) : null, hpMax: c ? (parseInt(c.hpMax)||0) : null,
+    cid, size:c?.size||'medium', hp: c ? (parseInt(c.hp)||0) : null, hpMax: c ? (parseInt(c.hpMax)||0) : null,
     init: null, t: now()
   };
   state.map.tokens.push(t);
@@ -4095,6 +4165,7 @@ function placeNpcAt(x, y){
     name: d.name, label: d.glyph, color: d.color, cid:'',
     hp, hpMax: hp, templateId:d.templateId || '', init: null, t: now()
   };
+  if(state.system==='dnd'&&window.DndCombat&&DndCombat.model(t)){try{DndCombat.walkRoute({...state,map:{...state.map,tokens:[...state.map.tokens,t]}},t,t,state.dndCombat||DndCombat.base(),sceneMeta());}catch(error){toast(error.message);return null;}}
   state.map.tokens.push(t);
   state.map.at = now();
   return t;
@@ -4166,6 +4237,8 @@ function mapClick(e){
   const x = cell ? +cell.dataset.x : (tok ? +tok.dataset.x : -1);
   const y = cell ? +cell.dataset.y : (tok ? +tok.dataset.y : -1);
   if(x < 0) return;
+  if(!tok&&state.system==='dnd'&&window.DndTerrainUI?.click(x,y))return;
+  if(state.system==='dnd'&&state.isGM&&window.DndMonsterUI&&currentTool==='move'){if(tok&&window.DndMonsterUI.targetAt(tok.dataset.token))return;if(tok&&tok.dataset.kind==='npc'){window.DndMonsterUI.select(tok.dataset.token);return;}if(!tok&&window.DndMonsterUI.aimAt({x,y}))return;}
   if(currentTool==='move'&&tok&&!state.isGM)return chooseDesk('token',tok.dataset.token);
   if(currentTool==='move'&&!tok){
     const m=sceneMeta(),o=m?.objects?.find(p=>p.x===x&&p.y===y);
@@ -4224,6 +4297,7 @@ function tokenDown(e){
   if(e.button !== undefined && e.button !== 0) return;   // 只有左键能拖
   const tok = e.target.closest('.token');
   if(!tok) return;
+  if(state.system==='dnd'&&state.isGM&&window.DndMonsterUI?.targetsToken(tok.dataset.token))return;
   if(!state.isGM&&tok.dataset.cid!==activeChar()?.id)return;
   if(!turnOK(tok.dataset.token))return;
   dragTokenId = tok.dataset.token;
@@ -4247,7 +4321,7 @@ function mapMove(e){
     t.x = cx; t.y = cy; dragMoved = true;
     moveTokenEl(t.id, cx, cy);
     // 切比雪夫距离：DND 斜走也算 1 格，COC 里就是斜向也算一格
-    const meta=sceneMeta(),route=RulesEngine.route(meta,dragFrom,{x:cx,y:cy},state.map.tokens.filter(v=>v.id!==t.id));
+    const meta=sceneMeta();let route;try{route=state.system==='dnd'&&t.kind==='npc'&&window.DndCombat?DndCombat.walkRoute(state,{...t,...dragFrom},{x:cx,y:cy},state.dndCombat||DndCombat.base(),meta):RulesEngine.route(meta,dragFrom,{x:cx,y:cy},state.map.tokens.filter(v=>v.id!==t.id));}catch(error){route=null;}
     grid.querySelectorAll('.route-step').forEach(el=>el.classList.remove('route-step'));
     grid.classList.toggle('invalid-drop',!!meta&&!route);
     if(meta&&!route){updateMapHint(cx,cy,'无法通行');return;}
@@ -4256,7 +4330,7 @@ function mapMove(e){
       grid.querySelector('.cell[data-x="'+p.x+'"][data-y="'+p.y+'"]')?.classList.add('route-step');
     }
     const dist=route?route.length-1:Math.max(Math.abs(cx-dragFrom.x),Math.abs(cy-dragFrom.y));
-    updateMapHint(cx, cy, dist ? `沿路 ${dist} 格${meta?.metersPerCell?' · '+(dist*meta.metersPerCell)+' 米':''}` : '');
+    updateMapHint(cx, cy, dist ? state.system==='dnd'&&route?.cost!=null?`沿路 ${dist} 格 · 消耗 ${route.cost} 尺移动`:`沿路 ${dist} 格${meta?.metersPerCell?' · '+(dist*meta.metersPerCell)+' 米':''}` : '');
   }
 }
 function mapUp(e){
@@ -4264,8 +4338,9 @@ function mapUp(e){
   document.querySelectorAll('.route-step').forEach(el=>el.classList.remove('route-step'));
   if(!dragTokenId) return;
   const t = state.map.tokens.find(x => x.id === dragTokenId);
-  if(t&&dragFrom&&(e?.type==='pointercancel'||!freeSquare(t.x,t.y,t.id)||sceneMeta()&&!RulesEngine.route(sceneMeta(),dragFrom,t,state.map.tokens.filter(v=>v.id!==t.id)))){Object.assign(t,dragFrom);dragMoved=false;renderMap(true);toast('此格不可通行或已占用');}
+  if(t&&dragFrom&&(e?.type==='pointercancel'||!(state.system==='dnd'&&state.isGM&&t.kind==='npc'&&window.DndMonsterUI)&&(!freeSquare(t.x,t.y,t.id)||sceneMeta()&&!RulesEngine.route(sceneMeta(),dragFrom,t,state.map.tokens.filter(v=>v.id!==t.id))))){Object.assign(t,dragFrom);dragMoved=false;renderMap(true);toast('此格不可通行或已占用');}
   const moved = !!t && dragMoved && (dragFrom.x!==t.x||dragFrom.y!==t.y);
+  if(moved&&state.system==='dnd'&&state.isGM&&t.kind==='npc'&&window.DndMonsterUI){const end={x:t.x,y:t.y},from={...dragFrom};dragTokenId=null;dragFrom=null;dragMoved=false;pendingDragSnap=null;ignoreDragClick=true;setTimeout(()=>ignoreDragClick=false,0);window.DndMonsterUI.move(t.id,end.x,end.y,from);return;}
   if(moved){
     ignoreDragClick=true;setTimeout(()=>ignoreDragClick=false,0);
     t.t = now(); state.map.at = now();
@@ -4465,26 +4540,6 @@ function gmContent(){
   return { scenes:r.scenes, events:r.events, clues:r.clues };
 }
 
-let gmGenerating=false,autoGMAction=null,autoGMTimer=null;
-function queueAutomaticGM(){
-  if(window.EW_NET?.enabled)return;
-  if(!state.isGM || !(window.EW_NET && window.EW_NET.synced) || !document.getElementById('autoGM')?.checked)return;
-  clearTimeout(autoGMTimer);autoGMTimer=setTimeout(()=>{
-    if(gmGenerating)return;
-    const action=[...state.messages].reverse().find(m=>m.type==='chat' && m.role!=='gm' && !m.secret);
-    if(!action || action.id===autoGMAction || action.ts<(window.EW_NET.sessionStart || 0))return;
-    autoGMAction=action.id;generateGM('event',true);
-  },1200);
-}
-async function refreshRoomAIHost(){
- if(!window.EW_NET?.enabled)return;
- try{const response=await fetch('api/ai-host',{headers:roomHeaders()});if(!response.ok)return;const cfg=await response.json();state.hostMode=cfg.enabled?'ai':'human';state.hostError=cfg.lastError||'';updatePlayMode();document.getElementById('autoGM').checked=!!cfg.enabled;for(const [id,key] of [['allowAIEncounters','allowEncounters'],['allowAITravel','allowTravel']])if(typeof cfg[key]==='boolean')document.getElementById(id).checked=cfg[key];if(cfg.lastError)document.getElementById('gmAIStatus').textContent='自动主持需核对：'+cfg.lastError;}catch{}
-}
-async function saveRoomAIHost(){
- if(!state.isGM)return toast('只有房间主持人能配置AI主持');
- if(!window.EW_NET?.enabled)return toast('自动主持需要联机房间，请先创建房间');
- try{const response=await fetch('api/ai-host',{method:'POST',headers:roomHeaders(),body:JSON.stringify({enabled:document.getElementById('autoGM').checked,allowEncounters:document.getElementById('allowAIEncounters').checked,allowTravel:document.getElementById('allowAITravel').checked})});const out=await response.json();if(!response.ok)throw Error(out.error);toast(out.enabled?'房间AI主持已开启，服务器将响应新玩家行动':'房间AI主持已关闭');}catch(e){toast(e.message);await refreshRoomAIHost();}
-}
 function openKeeperPrep(){
   if(!state.isGM)return toast('主持准备仅供 GM 使用');
   const fields=[['地点','位置、光线、声音、气味与可交互物'],['事件','触发条件、规则书页码、已经发生的结果'],['线索','哪些信息可获得、发现条件、后续调查方向'],['NPC','名字、动机、语气与一句代表性台词'],['分支','玩家提前进入、撤退或求助时如何回应']];
@@ -4528,31 +4583,6 @@ function roomHeaders(){
   if(window.EW_NET && window.EW_NET.enabled){headers['x-room-id']=window.EW_NET.room;try{headers['x-room-token']=localStorage.getItem('ew_room_token_'+window.EW_NET.room) || '';}catch{}}
   return headers;
 }
-async function generateGM(kind,automatic=false){
-  if(!state.isGM) return toast('请切换到 GM 身份使用主持助手');
-  if(gmGenerating) return;
-  gmGenerating=true;
-  const status=document.getElementById('gmAIStatus');
-  const buttons=['btnGenScene','btnGenEvent','btnGenClue'].map(id=>document.getElementById(id));
-  buttons.forEach(b=>b.disabled=true); status.textContent='DeepSeek V3 正在准备主持内容…';
-  try{
-    const r=await fetch('api/gm-generate',{method:'POST',headers:roomHeaders(),body:JSON.stringify({kind,allowEncounters:document.getElementById('allowAIEncounters').checked,allowTravel:document.getElementById('allowAITravel').checked,system:state.system,theme:state.gmTheme,tone:state.gmTone,scene:state.sceneName,notes:state.gmNotes,context:state.messages.filter(m=>!m.secret).slice(-12).map(m=>({author:m.author,text:m.text||JSON.stringify(m.data||{})})),chars:state.chars.map(c=>({name:c.name,role:c.role,hp:c.hp,san:c.san}))})});
-    const out=await r.json(); if(!r.ok) throw new Error(out.error || '生成失败');
-    if(out.state){if(out.actions?.destination)resetMapHistory();applyRemoteState(out.state);}
-    setGMOutput(out.text); status.textContent='DeepSeek V3 · 已生成 · 依据：'+(out.sources || []).map(s=>s.id).join('、');
-    if(out.actions?.placed?.length)status.textContent+=' · 已放置 '+out.actions.placed.length+' 只遭遇怪物';
-    if(out.actions?.destination)status.textContent+=' · 地点：'+out.actions.destination;
-    if(out.actions?.rejected?.length)status.textContent+=' · 未执行：'+out.actions.rejected.join('；');
-    if(automatic){
-      const claims=/掷出\s*\d+|扣除\s*\d+|造成\s*\d+\s*点伤害|理智(?:减少|损失)\s*\d+|HP\s*[-−]\s*\d+/i.test(out.text);
-      const hidden=(out.actions?.placed || []).some(t=>state.map.fog?.on && !state.map.fog.cells[t.x+','+t.y] && out.text.includes(t.name.split(' · ')[0]));
-      if(out.phase && !(out.actions?.rejected?.length) && !claims && !hidden){pushMessage({type:'chat',author:'AI 守密人',role:'gm',self:true,text:out.text});addLog('NARRATE',out.text,'gm');save();}
-      else status.textContent+=' · 此条需 GM 核对，未自动发送';
-    }
-  }catch(e){status.textContent=e.message; toast('主持生成失败：'+e.message);}
-  finally{gmGenerating=false;buttons.forEach(b=>b.disabled=false);queueAutomaticGM();}
-}
-function setGMOutput(text){ state.gmOutput=text; document.getElementById('gmOutput').textContent=text; save(); }
 
 /* ===== 事件绑定 ===== */
 function bind(){
@@ -4561,7 +4591,7 @@ function bind(){
   document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
     if(t.dataset.tab==='table'&&!isNarrative()){toggleMapChat(true);$('[data-tab="map"]').click();$('#chatInput').focus();return;}
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-    if(t.dataset.tab==='gm'&&!state.isGM)return toast('主持助手仅主持人可见');
+    if(t.dataset.tab==='gm'&&!state.isGM)return toast('幕后笔记仅主持人可见');
     document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
     t.classList.add('active');
     document.getElementById('tab-'+t.dataset.tab).classList.add('active');
@@ -4592,26 +4622,17 @@ function bind(){
   document.addEventListener('click',e=>{document.querySelectorAll('.ui-menu[open]').forEach(menu=>{if(!menu.contains(e.target)||e.target.closest('button,a'))menu.open=false;});});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ui-menu[open]').forEach(menu=>menu.open=false);});
   $('#btnMapChat').onclick=()=>toggleMapChat();$('#btnMapChatClose').onclick=()=>toggleMapChat(false);$('#btnMapChatSearch').onclick=()=>setChatSearch(true);
-  $('#btnHostMode').onclick=openHostMode;
+
  $('#btnRoster').onclick=openCharacterRoster;
   $('#btnPlayMode').onclick=openPlayMode;$('#narrativeScript').onclick=openScript;$('#narrativeGiveItem').onclick=()=>openHostItems('manage');$('#narrativeCheck').onclick=openNarrativeCheck;$('#narrativeAbilities').onclick=openNarrativeAbilities;$('#narrativeBag').onclick=openBag;$('#narrativeRecords').onclick=openInvestigationRecords;$('#narrativeTravel').onclick=()=>$('#btnSceneTravel').click();
   document.getElementById('btnHome').onclick = ()=>{ location.href='home.html'; };
 
   // 规则体系 / 画风切换
   document.getElementById('btnSystem').onclick = ()=>{
-    const next = state.system==='dnd' ? 'coc' : 'dnd';
-    state.system = next;
-    // 切换到该体系的首个角色（若有）
-    const first = state.chars.find(c=>c.system===next);
-    state.activeCharId = first ? first.id : null;
-    applySystem(true);
-    // 同步到 URL，刷新/分享时保持当前世界
-    try{
-      const u=new URL(location.href);
-      u.searchParams.set('system', next);
-      history.replaceState(null,'',u.pathname+u.search+u.hash);
-    }catch(e){}
-    save(); renderAll();
+    if(window.EW_NET?.enabled)return toast('联机房间的规则体系固定；请从首页另建对应世界的房间');
+    if(state.sessionBattle?.journal?.battle||state.narrativeScenario?.journal?.battle||NarrativeFlow.open(state.messages))return toast('请先完成当前检定或战斗再切换世界');
+    flushSave();
+    const next=state.system==='dnd'?'coc':'dnd',url=new URL(location.href);url.searchParams.set('system',next);location.href=url.pathname+url.search+url.hash;
   };
 
   // 角色
@@ -4713,13 +4734,13 @@ function bind(){
       return;
     }
     if(pendingAction&&!$('#skipCheck').checked&&(raw.startsWith('/')||planCheck(raw)))return toast('上一行动尚未确认，输入已保留');
-    handleCommand(raw, isNarrative()||$('#skipCheck').checked); inp.value=''; $('#skipCheck').checked=false; previewCheck();
+    const narrate=state.isGM&&$('#publishNarration')?.checked&&!isCmd;handleCommand(narrate?'/desc '+raw:raw, true); inp.value=''; $('#skipCheck').checked=false; previewCheck();
   };
   $('#chatInput').addEventListener('input',previewCheck);
   $('#skipCheck').onchange=previewCheck;
   $('#secretRoll').addEventListener('change',previewCheck);
   document.getElementById('chatInput').onkeydown = e=>{
-    if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); document.getElementById('btnSend').click(); }
+    if(e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229){ e.preventDefault(); document.getElementById('btnSend').click(); }
   };
   // 聊天消息右键：复制原文 / 引用到输入框
   const chatAreaEl = document.getElementById('chatArea');
@@ -5084,64 +5105,80 @@ function bind(){
   document.getElementById('btnDownloadLog').onclick = downloadLog;
 
   // 主持助手
-  document.getElementById('autoGM').onchange=saveRoomAIHost;
-  document.getElementById('allowAIEncounters').onchange=saveRoomAIHost;
-  document.getElementById('allowAITravel').onchange=saveRoomAIHost;
+
+
+
   document.getElementById('btnGMPrep').onclick=openKeeperPrep;
-  document.getElementById('gmTheme').value=state.gmTheme;
-  document.getElementById('gmTone').value=state.gmTone;
+
+
   document.getElementById('gmNotes').value=state.gmNotes;
-  document.getElementById('gmOutput').textContent=state.gmOutput||'主持助手的输出会显示在这里，并可一键发送到聊天。';
-  document.getElementById('gmTheme').oninput=e=>{state.gmTheme=e.target.value;save();};
-  document.getElementById('gmTone').onchange=e=>{state.gmTone=e.target.value;save();};
+
+
+
   document.getElementById('gmNotes').oninput=e=>{state.gmNotes=e.target.value;save();};
-  for (const [id,kind] of [['btnGenScene','scene'],['btnGenEvent','event'],['btnGenClue','clue']]) document.getElementById(id).onclick=()=>generateGM(kind);
-  fetch('api/gm-generate').then(r=>r.json()).then(out=>{document.getElementById('gmAIStatus').textContent=out.message;}).catch(()=>{document.getElementById('gmAIStatus').textContent='请启动服务后使用 AI 主持助手';});
-  document.getElementById('btnSendGM').onclick=()=>{
-    if(!state.gmOutput) return;
-    pushMessage({type:'chat',author:'守密人 (GM)',self:false,role:'gm',text:'『'+state.gmOutput+'』'});
-    addLog('NARRATE',state.gmOutput,'gm'); save(); toast('已发送到聊天');
-  };
 
   // 弹窗关闭
   $('#modalBackdrop').onclick=e=>{ if(e.target.id==='modalBackdrop'||e.target.closest('[data-close]')) closeModal(); };
   $('#modalClose').onclick=closeModal;
 }
 
-let narrativeRollContext=null;
+let narrativeRollContext=null,lastProposal=null;
+function openActionCheck(proposal){
+ if(state.isGM)return openNarrativeCheck({cid:state.activeCharId,reason:$('#chatInput').value.trim()});
+ if(pendingAction)return toast('请先等待当前行动确认');
+ if(window.EW_NET?.enabled&&!EW_NET.synced)return toast('等待房间同步');
+ const chars=state.chars.filter(c=>(c.system||'coc')===state.system&&canControlChar(c));if(!chars.length)return toast('先创建或选择自己的角色');
+ const src=state.map.bg?.src,draft=typeof proposal==='string'?proposal:$('#chatInput').value.trim();
+ openModal('申请行动检定','<label>行动角色<select id="proposalChar">'+chars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></label><label>你要做什么、怎样做、目标是什么<textarea id="proposalReason" maxlength="300" placeholder="例如：我借助绳索攀上石墙，查看墙后是否有守卫。"></textarea></label><p>玩家提出行动，主持人决定是否需要检定及难度。申请不会立即投骰，也不会消耗动作。</p>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="sendActionProposal">发送申请</button>');
+ if(chars.some(c=>c.id===state.activeCharId))$('#proposalChar').value=state.activeCharId;$('#proposalReason').value=draft;
+ $('#sendActionProposal').onclick=()=>sendProposal($('#proposalChar').value,$('#proposalReason').value.trim(),src,typeof proposal==='string'?null:draft);
+}
+function sendProposal(cid,reason,src,draft=null,cast=null){
+ if(state.isGM||pendingAction)return toast('请先等待当前行动确认');
+ if(window.EW_NET?.enabled&&!EW_NET.synced)return toast('等待房间同步');
+ if(!reason)return toast('请说明行动意图');if(src!==state.map.bg?.src)return toast('场景已变化，请重新申请');const c=state.chars.find(c=>c.id===cid);if(!canControlChar(c)||(c.system||'coc')!==state.system)return toast('角色归属已变化');const key=[cid,src,reason].join('|');if(lastProposal?.key===key&&now()-lastProposal.at<8000)return toast('相同行动刚申请过，请等待主持人回应');lastProposal={key,at:now()};pushMessage({type:'chat',author:c.name,self:true,text:'申请行动检定 · '+reason,data:{narrative:{kind:'proposal',cid,reason,src,...(cast?{cast}:{})}}});addLog('ACTION',c.name+' 申请行动检定：'+reason);if(draft!==null&&$('#chatInput').value.trim()===draft)$('#chatInput').value='';closeModal();save();return true;
+}
 function narrativeRequestCard(m){
  const r=NarrativeFlow.meta(m),c=state.chars.find(c=>c.id===r.cid),status=NarrativeFlow.state(state.messages,m.id);
  const labels={pending:'等待指定角色检定',rolled:'已投骰 · 等待主持人记录结果',resolved:'已记录结果',cancelled:'已撤回'};
  const current=r.src===state.map.bg?.src;
- const canRoll=status==='pending'&&current&&c&&canControlChar(c);
- const action=canRoll?'<button class="btn btn-primary" data-narrative-roll="'+esc(m.id)+'">'+esc(c.name)+' · 公开检定</button>':'';
+ const canRoll=status==='pending'&&current&&c&&canControlChar(c)&&!NarrativeFlow.weatherEffect(r,state).blocked;
+ const action=canRoll?'<button class="btn btn-primary" data-narrative-roll="'+esc(m.id)+'">掷骰 · '+esc(c.name)+'</button>':'';
  const push=state.isGM&&c?.system!=='dnd'&&NarrativeFlow.canPush(state.messages,m)?'<button class="btn" data-narrative-push="'+esc(m.id)+'">批准孤注一掷</button>':'';
  const gm=state.isGM?(status==='rolled'?'<button class="btn" data-narrative-result="'+esc(m.id)+'">记录结果</button>':'')+(['pending','rolled'].includes(status)?'<button class="btn" data-narrative-cancel="'+esc(m.id)+'">撤回请求</button>':''):'';
- return '<section class="narrative-request"><strong>检定请求 · '+esc(c?.name||'角色已移除')+'</strong><p>'+esc(NarrativeFlow.label(c||{system:'coc'},r)+' · '+(c?.system==='dnd'?(r.checkType==='attack'?'AC ':'DC ')+r.dc:{normal:'普通',hard:'困难',extreme:'极限'}[r.difficulty]))+'</p><p>'+esc(r.reason)+'</p>'+(r.modifier?'<p>'+esc(c?.system==='dnd'?(r.modifier>0?'优势':'劣势'):(r.modifier>0?'奖励':'惩罚')+'骰 · '+Math.abs(r.modifier))+'</p>':'')+(r.pushOf?'<p>'+esc('孤注一掷 · '+r.method+'；失败后果：'+r.consequence)+'</p>':'')+'<small>'+esc(!current&&status==='pending'?'场景已变化，请主持人重新提出检定':labels[status])+'</small><div>'+action+gm+push+'</div></section>';
+ const weather=NarrativeFlow.weatherEffect(r,state);
+ return '<section class="narrative-request"><strong>检定请求 · '+esc(c?.name||'角色已移除')+'</strong><p>'+esc(NarrativeFlow.label(c||{system:'coc'},r)+' · '+(c?.system==='dnd'?(r.checkType==='attack'?'AC ':'DC ')+r.dc:{normal:'普通',hard:'困难',extreme:'极限'}[r.difficulty]))+'</p><p>'+esc(r.reason)+'</p>'+(weather.reasons.length?'<p class="request-weather">'+esc(weather.reasons.join('；'))+'</p>':'')+(weather.modifier?'<p>'+esc(c?.system==='dnd'?(weather.modifier>0?'优势':'劣势'):(weather.modifier>0?'奖励':'惩罚')+'骰 · '+Math.abs(weather.modifier))+'</p>':'')+(r.pushOf?'<p>'+esc('孤注一掷 · '+r.method+'；失败后果：'+r.consequence)+'</p>':'')+'<small>'+esc(!current&&status==='pending'?'场景已变化，请主持人重新提出检定':labels[status])+'</small><div>'+action+gm+push+'</div></section>';
 }
-function openNarrativeCheck(){
- if(!isNarrative()||!state.isGM)return;
+function openNarrativeCheck(prefill={}){
+ if(!state.isGM)return;
+ if(pendingAction)return toast('请先等待当前行动确认');
  const chars=state.chars.filter(c=>(c.system||'coc')===state.system);
  if(!chars.length)return toast('请先创建或邀请玩家创建角色，再提出检定');
  openModal('提出检定','<label>指定角色<select id="requestChar">'+chars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></label><label>检定类型<select id="requestType"><option value="check">技能 / 属性检定</option>'+(state.system==='dnd'?'<option value="save">属性豁免</option><option value="attack">攻击检定 · 对比目标 AC</option>':'')+'</select></label><label>技能或属性<select id="requestSkill"></select></label><label>难度<select id="requestDifficulty">'+(state.system==='dnd'?[5,10,15,20,25,30].map(v=>'<option value="'+v+'">DC '+v+'</option>').join(''):'<option value="normal">普通</option><option value="hard">困难</option><option value="extreme">极限</option>')+'</select></label><label id="requestDCLabel" hidden>指定 DC / 目标 AC<input type="number" id="requestDC" min="1" max="40" value="15"></label><label id="attackProfLabel" hidden><input type="checkbox" id="attackProficient">该攻击具备熟练 · 加角色熟练加值</label><label>检定情境<select id="requestActivity"><option value="general">一般行动</option><option value="combat">战斗 · 不允许孤注一掷</option><option value="luck">幸运 · 普通难度且不推骰</option></select></label><label>情境修正<select id="requestModifier"><option value="0">无修正 / 奖惩抵消</option><option value="1">奖励骰 ×1 / 优势</option><option value="-1">惩罚骰 ×1 / 劣势</option><option value="2">奖励骰 ×2（COC）</option><option value="-2">惩罚骰 ×2（COC）</option></select></label><label>原因与失败风险<textarea id="requestReason" maxlength="300" placeholder="例如：辨认雨水冲淡的脚印。失败可能失去追踪方向。"></textarea></label><p>只向指定角色提出公开检定，不自动掷骰，也不改变角色数值。</p>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="sendNarrativeCheck">发布请求</button>');
  const skills=()=>{const c=chars.find(c=>c.id===$('#requestChar').value);const specialized=state.system==='dnd'&&$('#requestType').value!=='check';const names=specialized?DND_RULES.attributes.map(v=>v.name):[...new Set([...(c.skills||[]).map(v=>v.name),...(c.system==='dnd'?DND_RULES.skills:COC_RULES.defaultSkills).map(v=>v.name),...(c.system==='dnd'?['力量','敏捷','体质','智力','感知','魅力']:[...COC_RULES.attributes.map(v=>v.name),'幸运'])])];$('#requestSkill').innerHTML=names.map(v=>'<option>'+esc(v)+'</option>').join('');};
  $('#requestChar').onchange=skills;$('#requestType').onchange=()=>{skills();$('#attackProfLabel').hidden=$('#requestType').value!=='attack';};skills();if(state.system==='dnd'){$('#requestDifficulty').value='15';$('#requestDCLabel').hidden=false;$('#requestDifficulty').onchange=()=>{$('#requestDC').value=$('#requestDifficulty').value;};$('#requestActivity option[value="luck"]').remove();$('#requestModifier option[value="2"]').remove();$('#requestModifier option[value="-2"]').remove();$('#requestModifier option[value="0"]').textContent='普通 / 优势劣势抵消';$('#requestModifier option[value="1"]').textContent='优势';$('#requestModifier option[value="-1"]').textContent='劣势';$('#requestActivity option[value="combat"]').textContent='战斗行动';}else{$('#requestModifier option[value="1"]').textContent='奖励骰 ×1';$('#requestModifier option[value="-1"]').textContent='惩罚骰 ×1';}
+ if(typeof prefill.cid==='string'&&chars.some(c=>c.id===prefill.cid)){$('#requestChar').value=prefill.cid;skills();}if(typeof prefill.reason==='string')$('#requestReason').value=prefill.reason;if(typeof prefill.skill==='string'&&[...$('#requestSkill').options].some(o=>o.value===prefill.skill))$('#requestSkill').value=prefill.skill;if(Number.isInteger(prefill.dc))$('#requestDC').value=prefill.dc;
+ const advanced=document.createElement('details');advanced.className='request-advanced';advanced.innerHTML='<summary>优势、劣势与特殊情况</summary>';for(const node of [$('#requestActivity').closest('label'),$('#requestModifier').closest('label'),$('#attackProfLabel')])advanced.append(node);$('#requestReason').closest('label').before(advanced);if(state.system==='dnd')$('#requestDifficulty').closest('label').hidden=true;if(state.map.combat?.on)$('#requestActivity').value='combat';
+ if(state.system==='dnd'){const vision=document.createElement('div');vision.className='request-vision';const targets=(state.narrativeStage?.elements||[]).filter(e=>e.visible&&e.modelKey);vision.innerHTML='<label><input id="requestVisual" type="checkbox">本次察觉依赖视觉（听觉不勾选）</label><label>目标棋子／观察目标<select id="requestTarget"><option value="">未指定目标</option>'+targets.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.label)+'</option>').join('')+'</select></label><label><input id="requestRangedWeapon" type="checkbox">这是远程武器攻击（不含法术攻击）</label><p id="requestWeatherHint"></p>';$('#requestReason').closest('label').before(vision);const update=()=>{const check=$('#requestType').value==='check',perception=['察觉','Perception'].includes($('#requestSkill').value);$('#requestVisual').closest('label').hidden=!check||!perception;$('#requestTarget').closest('label').hidden=$('#requestType').value!=='attack'&&(!perception||!$('#requestVisual').checked);$('#requestRangedWeapon').closest('label').hidden=$('#requestType').value!=='attack';const w=NarrativeFlow.weatherEffect({rangedWeapon:$('#requestRangedWeapon').checked,otherAdv:!!$('#requestOtherAdv')?.checked,otherDis:!!$('#requestOtherDis')?.checked,cid:$('#requestChar').value,skill:$('#requestSkill').value,checkType:$('#requestType').value,visual:check&&perception&&$('#requestVisual').checked,targetId:$('#requestTarget').value,modifier:Number($('#requestModifier').value)},state);$('#requestWeatherHint').textContent=w.reasons.join('；');};const modes=document.createElement('div');modes.className='request-other-modes';modes.innerHTML='<label><input id="requestOtherAdv" type="checkbox">其他原因有优势</label><label><input id="requestOtherDis" type="checkbox">其他原因有劣势</label>';advanced.append(modes);$('#requestModifier').closest('label').hidden=true;for(const id of ['requestChar','requestType','requestSkill','requestVisual','requestTarget','requestModifier','requestOtherAdv','requestOtherDis','requestRangedWeapon'])$('#'+id).addEventListener('change',update);update();}
+ const requestScene=state.map.bg?.src;
  $('#sendNarrativeCheck').onclick=()=>{const cid=$('#requestChar').value,skill=$('#requestSkill').value,reason=$('#requestReason').value.trim(),value=$('#requestDifficulty').value;
+  if(requestScene!==state.map.bg?.src)return toast('场景已变化，请重新提出检定');
   if(!reason)return toast('请说明检定原因与失败风险');
   if(state.system==='dnd'&&(!Number.isInteger(Number($('#requestDC').value))||Number($('#requestDC').value)<1||Number($('#requestDC').value)>40))return toast('请填写 1–40 的 DC 或 AC');
   if(!state.chars.some(c=>c.id===cid))return toast('角色已变化，请重新选择');
   const luck=skill==='幸运';const activity=luck?'luck':$('#requestActivity').value;if(activity==='luck'&&!luck)return toast('幸运检定请选择幸运，不能代替适用的技能');
-  const data={narrative:{kind:'request',cid,skill,reason,activity,checkType:$('#requestType').value,proficient:$('#attackProficient').checked,modifier:luck?0:Number($('#requestModifier').value),src:state.map.bg.src,difficulty:state.system==='dnd'||luck?'normal':value,dc:state.system==='dnd'?Number($('#requestDC').value):10}};
+  const data={narrative:{kind:'request',cid,skill,reason,activity,checkType:$('#requestType').value,visual:state.system==='dnd'&&$('#requestType').value==='check'&&['察觉','Perception'].includes(skill)&&!!$('#requestVisual')?.checked,targetId:$('#requestTarget')?.value||'',rangedWeapon:state.system==='dnd'&&$('#requestType').value==='attack'&&!!$('#requestRangedWeapon')?.checked,otherAdv:state.system==='dnd'&&!!$('#requestOtherAdv')?.checked,otherDis:state.system==='dnd'&&!!$('#requestOtherDis')?.checked,proficient:$('#attackProficient').checked,modifier:luck?0:Number($('#requestModifier').value),src:state.map.bg.src,difficulty:state.system==='dnd'||luck?'normal':value,dc:state.system==='dnd'?Number($('#requestDC').value):10}};
   pushMessage({type:'chat',author:currentAuthor(),role:'gm',text:'检定请求 · '+skill+' · '+reason,data});closeModal();
  };
 }
 function rollNarrativeRequest(id){
- const m=state.messages.find(m=>m.id===id),r=NarrativeFlow.meta(m),c=state.chars.find(c=>c.id===r?.cid);
+ const m=state.messages.find(m=>m.id===id),original=NarrativeFlow.meta(m),c=state.chars.find(c=>c.id===original?.cid),weather=NarrativeFlow.weatherEffect(original||{},state),r={...original,modifier:weather.modifier};
  if(!c||!canControlChar(c)||r.src!==state.map.bg.src||NarrativeFlow.state(state.messages,id)!=='pending')return toast('请求已变化，请查看最新状态');
  if(window.EW_NET?.enabled&&!window.EW_NET.synced)return toast('连接恢复后再检定');
+ if(weather.blocked)return toast(weather.reasons.join('；'));if(weather.reasons.length)toast(weather.reasons.join('；'));
  const previous=state.activeCharId,secret=$('#secretRoll').checked,savedBonus=cocBonusMode,savedAdv=diceAdvMode;
  cocBonusMode=null;diceAdvMode=null;
- state.activeCharId=c.id;$('#secretRoll').checked=false;narrativeRollContext={kind:'roll',requestId:id,cid:c.id};
+ state.activeCharId=c.id;$('#secretRoll').checked=false;narrativeRollContext={kind:'roll',requestId:id,cid:c.id,weatherReasons:weather.reasons};
  try{if(c.system==='dnd'&&r.checkType==='attack'){const attr=DND_RULES.attributes.find(a=>a.name===r.skill),mod=abilityMod(c[attr.key])+(r.proficient?(c.profBonus||2):0),dnd=dndCheck(mod,{dc:r.dc,adv:r.modifier>0,dis:r.modifier<0,attack:true});const data={dnd,skill:NarrativeFlow.label(c,r)};pushMessage({type:'rolldnd',author:currentAuthor(),role:state.isGM?'gm':'',secret:false,data});showDiceResult(data,false);lastCheck={kind:'check',label:data.skill,at:now()};}else handleCommand(NarrativeFlow.command(r,c.system),true);}finally{narrativeRollContext=null;cocBonusMode=savedBonus;diceAdvMode=savedAdv;syncDiceChips();$('#secretRoll').checked=secret;state.activeCharId=previous;renderChars();renderChat();}
 }
 function openNarrativeAbilities(){
@@ -5171,19 +5208,99 @@ function renderNarrativeEncounters(){
  box.innerHTML=monsters.map(t=>'<article class="narrative-monster"><div class="encounter-art">'+monsterMiniature(t)+'</div><strong>'+esc(tokenName(t))+'</strong>'+(state.isGM?'<small>'+(t.presented?'已公开':'仅主持人可见')+'</small><button class="btn" data-present-monster="'+esc(t.id)+'">'+(t.presented?'收起展示':'展示给玩家')+'</button>':'')+'</article>').join('');
  box.querySelectorAll('[data-present-monster]').forEach(b=>b.onclick=()=>{if(!state.isGM)return;const t=state.map.tokens.find(t=>t.id===b.dataset.presentMonster&&t.kind==='npc');if(!t)return;t.presented=!t.presented;t.t=now();state.map.at=now();save();renderNarrativeEncounters();});
 }
+function slotButton(c){
+ const p=DndSlots.read(state.slotBook,c);
+ if(!p)return '';
+ const count=arr=>arr.reduce((a,b)=>a+b,0);
+ return '<button type="button" class="btn btn-ghost" data-dnd-slots="'+esc(c.id)+'">'+(p.pact?'契约法术位':'法术位')+' '+count(p.remaining)+' / '+count(p.limits)+'</button>';
+}
+document.addEventListener('click',event=>{
+ const el=event.target.closest('[data-dnd-slots]');
+ if(el)openSlots(el.dataset.dndSlots,el.dataset.quickSlot==='1');
+});
+function openSlots(cid,quick=false){
+ const c=state.chars.find(v=>v.id===cid),p=DndSlots.read(state.slotBook,c);
+ if(!p||!canControlChar(c))return toast('当前角色不可用');
+ const online=!!window.EW_NET?.enabled,gm=!online||state.isGM;
+ const resetAt=state.resetAt||0;
+ const rows=p.limits.map((max,i)=>{
+  if(!max)return '';
+  const n=p.remaining[i];
+  return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-soft)"><b>'+ (i+1)+' 环</b><span style="flex:1;color:var(--gold)">'+ '◆'.repeat(n)+'◇'.repeat(max-n)+'　'+n+' / '+max+'</span><button class="btn" data-use="spend" data-rank="'+(i+1)+'" '+(!n?'disabled':'')+'>消耗 1</button>'+(gm?'<button class="btn btn-ghost" data-use="restore" data-rank="'+(i+1)+'" '+(n===max?'disabled':'')+'>补回 1</button>':'')+'</div>';
+ }).join('');
+ const rest=gm&&p.remaining.some((n,i)=>n<p.limits[i])?'<div style="display:flex;gap:8px;margin-top:14px">'+(p.pact?'<button class="btn" data-use="short">短休恢复法术位</button>':'')+'<button class="btn" data-use="long">长休恢复法术位</button></div>':'';
+ const focus=p.focus,check=focus?.checks[0];
+ const checkUI=check?`<div class="focus-check"><b>待处理 ${focus.checks.length} 次 · 体质豁免 DC ${check.dc}</b>
+  <p>本次伤害 ${check.damage} 点 · 每个来源单独处理</p>
+  ${gm?'<div><input type="number" step="1" id="focusTotal" aria-label="体质豁免总值" placeholder="豁免总值"><button class="btn" data-use="resolve">确认总值</button></div>':'请报告体质豁免总值，等待主持人确认。'}</div>`:'';
+ const focusUI=`<section class="focus-card">
+  <div><strong>${focus?'正在专注 · '+esc(focus.name):'专注'}</strong>${focus?'<button class="btn" data-use="release">结束专注</button>':''}</div>
+  ${checkUI}
+  <div><input id="focusSpell" maxlength="60" aria-label="专注法术名" placeholder="专注法术名（可选）"><button class="btn" data-use="focus">仅记录专注</button></div>
+  <small>填入名称后点击上方「消耗 1」可同步开始专注。无需扣位时选「仅记录专注」。</small>
+  ${gm&&focus?'<details><summary>补记未自动记录的伤害</summary><div><input id="focusDamage" type="number" min="1" max="9999" aria-label="单次伤害" placeholder="单次实际伤害"><button class="btn" data-use="remind">添加豁免</button></div></details>':''}
+  <small>同时只能维持一个专注法术。失能或死亡时结束。</small>
+ </section>`;
+ openModal(c.name+' · '+(p.pact?'契约魔法':'法术位'),'<section id="slotPanel"><p>'+esc(c.class)+' '+Number(c.level||1)+' 级</p>'+rows+focusUI+rest+'<p role="status">'+esc(p.last||'')+'</p><p class="muted">仅记录单职业法术位。施法获准后按实际消耗环阶扣除，升环选高环。戏法和特效预览无需扣除。法术效果、特殊恢复及休息条件由主持人核对。</p></section>');
+ const panel=$('#slotPanel');
+ panel.dataset.cid=cid;panel.dataset.revision=p.revision;panel.dataset.quick=quick?'1':'0';
+ if(check&&gm){
+  const total=panel.querySelector('#focusTotal');
+  total.focus();
+  total.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();panel.querySelector('[data-use=resolve]').click();}
+  };
+ }
+ panel.onclick=async event=>{
+  const btn=event.target.closest('[data-use]');if(!btn||btn.disabled||panel.dataset.busy)return;
+  const action=btn.dataset.use,resting=['short','long'].includes(action);
+  if(resting&&!confirm('请确认该角色已完成有效'+(action==='short'?'短休':'长休')+'。本次只恢复法术位，其他资源不变。'))return;
+  const body={action,cid,rank:Number(btn.dataset.rank||0),key:p.key,revision:p.revision,resetAt,confirmed:resting,operationId:StateSync.operationId()};
+  const name=panel.querySelector('#focusSpell').value.trim();
+  if(action==='focus'||action==='spend'&&name){
+   if(!name){panel.querySelector('[role=status]').textContent='请填写专注法术名';return;}
+   body.spell=name;
+   if(focus){
+    if(!confirm('开始专注「'+name+'」将结束「'+focus.name+'」并清除原法术待处理的豁免，是否继续？'))return;
+    body.replace=true;
+   }
+  }
+  if(action==='release'&&check&&!confirm('结束专注后将清除尚未处理的豁免，是否继续？'))return;
+  if(action==='resolve'){
+   body.total=panel.querySelector('#focusTotal').valueAsNumber;
+   if(!Number.isInteger(body.total)){panel.querySelector('[role=status]').textContent='请填写体质豁免总值';return;}
+  }
+  if(action==='remind')body.damage=panel.querySelector('#focusDamage').valueAsNumber;
+  panel.dataset.busy='1';
+  try{
+   if(online){
+    const r=await fetch('api/dnd-slots',{method:'POST',headers:roomHeaders(),body:JSON.stringify(body)});
+    const out=await r.json();if(!r.ok)throw Error(out.error||'法术位未更新');
+    if(out.rev>=(state.roomRevision||0)&&(state.resetAt||0)===resetAt)state.slotBook=out.slotBook;
+   }else{
+    DndSlots.change(state.slotBook||=[],state,body,{role:'gm'},state.sessionBattle?.journal?.battle||state.narrativeScenario?.journal?.battle||NarrativeFlow.open(state.messages));
+    save();
+    renderNarrativeScenario();
+   }
+   renderCharDetail();window.SessionDesktop?.renderStatus(state);
+   if(panel.isConnected&&$('#modalBackdrop').classList.contains('show')){
+    const updated=DndSlots.read(state.slotBook,state.chars.find(v=>v.id===cid));
+    if(quick&&updated&&!updated.focus?.checks.length&&['resolve','spend','focus','release'].includes(action)){
+     closeModal();toast(updated.last);
+    }else openSlots(cid,quick);
+   }
+  }catch(e){panel.querySelector('[role=status]').textContent=e.message;delete panel.dataset.busy;}
+ };
+}
 function openCharacterRoster(){
  const chars=state.chars.filter(c=>(c.system||'coc')===state.system&&canControlChar(c));
- openModal(state.system==='dnd'?'选择冒险者':'选择调查员',chars.map(c=>'<button class="btn roster-option" data-roster-char="'+esc(c.id)+'">'+esc(c.name)+(c.id===state.activeCharId?' · 当前':'')+'</button>').join('')||'<p>暂无自己的角色，先创建一名角色开始游戏。</p>','<button class="btn" data-close>关闭</button><button class="btn btn-primary" id="newRosterChar">创建角色</button>');
+ if(!state.isGM&&needsCharacterSetup()){ensureCharacterSetup();return;}
+ openModal(state.system==='dnd'?'选择冒险者':'选择调查员',chars.map(c=>'<button class="btn roster-option" data-roster-char="'+esc(c.id)+'">'+esc(c.name)+(c.id===state.activeCharId?' · 当前':'')+'</button>'+slotButton(c)).join('')||'<p>暂无角色。玩家进入世界时先建立角色；主持人可从素材库布置NPC。</p>','<button class="btn" data-close>关闭</button>');
  $('#modalBody').querySelectorAll('[data-roster-char]').forEach(b=>b.onclick=()=>{const c=state.chars.find(c=>c.id===b.dataset.rosterChar);if(!canControlChar(c))return;state.activeCharId=c.id;save();closeModal();renderAll();});
- $('#newRosterChar').onclick=()=>{closeModal();openCharModal(null);};
+ if($('#newRosterChar'))$('#newRosterChar').onclick=()=>{closeModal();openCharModal(null);};
 }
-function openHostMode(){
- if(!state.isGM)return toast('主持方式由房主选择');
- const online=!!window.EW_NET?.enabled;
- openModal('主持方式','<label class="mode-choice"><input type="radio" name="hostMode" value="human" '+(state.hostMode!=='ai'?'checked':'')+'>真人主持<p>由真人提出检定与裁定后果，程序负责规则计算。</p></label><label class="mode-choice"><input type="radio" name="hostMode" value="ai" '+(state.hostMode==='ai'?'checked':'')+(online?'':' disabled')+'>AI 主持<p>COC 支持像素探索与文字叙述，DND 使用文字叙述。AI建议须通过规则、角色与请求状态校验；骰点和数值不由AI决定。</p></label><p>'+ (online?'未实现的法术、职业特性或有争议的规则需转真人核对。':'AI主持需要联机房间及已配置的主持服务。')+'</p>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="saveHostMode">使用此方式</button>');
- $('#saveHostMode').onclick=async e=>{const mode=$('input[name="hostMode"]:checked').value;if(!online){state.hostMode='human';save();closeModal();updatePlayMode();return;}const b=e.currentTarget;b.disabled=true;try{const r=await fetch('api/ai-host',{method:'POST',headers:roomHeaders(),body:JSON.stringify({enabled:mode==='ai',playMode:mode==='ai'&&state.system==='dnd'?'narrative':PlayMode.get(state),allowTravel:false,allowEncounters:false})});const out=await r.json();if(!r.ok)throw Error(out.error);state.hostMode=out.enabled?'ai':'human';if(mode==='ai'&&state.system==='dnd')state.playMode='narrative';closeModal();renderAll();}catch(err){toast(err.message);b.disabled=false;}};
-}
-let mapChatOpen=window.innerWidth>=1000,mapChatUnread=0,mapChatKnown=null,mapChatRoom='';
+
+let mapChatOpen=window.innerWidth>=760,mapChatUnread=0,mapChatKnown=null,mapChatRoom='';
 function updateMapChatStatus(){
  const key=[state.roomKey||'',state.resetAt||0].join('|'),ids=new Set(state.messages.map(m=>m.id));
  if(mapChatRoom!==key||!mapChatKnown){mapChatRoom=key;mapChatKnown=ids;mapChatUnread=0;}
@@ -5192,12 +5309,12 @@ function updateMapChatStatus(){
  $('#btnMapChat').setAttribute('aria-expanded',String(mapChatOpen));$('#tab-map').dataset.chatOpen=String(mapChatOpen);document.body.dataset.mapChatOpen=String(mapChatOpen);
 }
 function syncChatSurface(){
- const target=isNarrative()?$('#tab-table'):$('#mapChatContent'),nodes=[$('#chatSearch'),$('#chatArea'),$('#chatInput').closest('.compose')];
+ const target=window.SessionDesktop?$('#mapChatContent'):isNarrative()?$('#tab-table'):$('#mapChatContent'),nodes=[$('#chatSearch'),$('#chatArea'),$('#chatInput').closest('.compose')];
  for(const node of nodes)if(node.parentElement!==target)target.append(node);
  updateMapChatStatus();
 }
 function toggleMapChat(open){
- if(isNarrative())return;$('.side-panel').classList.remove('open');$('#drawerBackdrop').classList.remove('show');mapChatOpen=typeof open==='boolean'?open:!mapChatOpen;
+ if(isNarrative()&&!window.SessionDesktop)return;$('.side-panel').classList.remove('open');$('#drawerBackdrop').classList.remove('show');mapChatOpen=typeof open==='boolean'?open:!mapChatOpen;
  if(mapChatOpen){mapChatUnread=0;$('#chatArea').dataset.stick='1';requestAnimationFrame(()=>{$('#chatArea').scrollTop=$('#chatArea').scrollHeight;});}
  updateMapChatStatus();
 }
@@ -5207,6 +5324,7 @@ function updatePlayMode(){
  const mode=PlayMode.get(state),narrative=mode==='narrative';syncChatSurface();
  if(!window.EW_NET?.enabled)state.hostMode='human';
  document.body.dataset.playMode=mode;
+ state.hostMode='human';document.body.dataset.hostMode='human';
  $('#btnPlayMode').textContent=PlayMode.modes[mode].label+(briefWorld()?' · 已锁定':'');
  $('#narrativePanel').hidden=!narrative;renderNarrativeEncounters();
  $('#narrativeHint').textContent=state.isGM?'回应玩家行动；需要检定时指定角色、技能、难度与失败风险。':'描述意图、方法与目标；收到检定请求后再点击公开检定。';
@@ -5214,24 +5332,25 @@ function updatePlayMode(){
  const c=activeChar(),own=c&&canControlChar(c);$('#narrativeBag').disabled=!own;$('#narrativeRecords').disabled=!own&&!state.narrativeScenario;$('#narrativeBag').textContent='背包'+(own?' · '+inventory(c).length:'');
  $('#narrativeTravel').hidden=!!state.narrativeScenario;$('#narrativeScript').textContent=state.narrativeScenario?'剧本概览':state.isGM?(briefWorld()?'剧本与世界时间':'创建剧本'):'调查委托';
  $('#chatInput').placeholder=narrative?(state.isGM?'描述场景、回应玩家行动或提出检定要求':'描述你要做什么、怎样做，以及目标；不需要放置棋子'):'发言或补充行动细节';
- $('.section-eyebrow').textContent='当前场景 · '+(state.hostMode==='ai'?'AI 主持':'真人主持');
- for(const id of ['allowAIEncounters','allowAITravel']){const input=document.getElementById(id);input.checked=false;input.closest('label').hidden=true;}
- $('#btnHostMode').textContent='主持方式 · '+(state.hostMode==='ai'?'AI':'真人');
- if(state.hostMode==='ai'&&state.hostError)$('#narrativeHint').textContent='AI 主持暂停：'+state.hostError;
- $('.tab[data-tab="table"]').textContent=narrative?'💬 叙事与行动':'💬 队伍交流';
+ $('.section-eyebrow').textContent='当前场景';
+
+
+
+ $('.tab[data-tab="table"]').textContent=narrative?'跑团桌面':'💬 队伍交流';
  if(displayedPlayMode!==mode){if(narrative&&!lastCheck&&!lastExprAt)$('#diceResult').innerHTML='<div class="dice-empty">主持人提出检定要求后，使用手动掷骰或角色技能</div>';if(!narrative&&!lastCheck&&!lastExprAt)$('#diceResult').innerHTML='<div class="dice-empty">点击地图目标选择行动<br>需要检定时自动掷骰</div>';displayedPlayMode=mode;$('.tab[data-tab="'+PlayMode.modes[mode].home+'"]').click();}
 }
 function openPlayMode(){
+ return toast('当前只保留文字叙述与主持人布置场景');
  if(!state.isGM)return toast('游玩模式由主持人在创建剧本前确定');
  if(pendingAction||state.map.combat?.on||NarrativeFlow.open(state.messages))return toast('请先完成当前行动、检定请求或战斗再选择模式');
  if(briefWorld())return toast('本剧本模式已锁定，新剧本可选择另一模式');
- openModal('选择游玩模式','<label class="mode-choice"><input type="radio" name="playMode" value="exploration" '+(!isNarrative()?'checked':'')+'>棋子探索<p>移动棋子，点击人物与物件。程序检查距离与落点。</p></label><label class="mode-choice"><input type="radio" name="playMode" value="narrative" '+(isNarrative()?'checked':'')+'>地图叙事<p>地图作为共享参考，用文字描述行动，由主持人裁定。无需棋子。</p></label>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="confirmMode">使用此模式</button>');
+ openModal('选择游玩模式','<label class="mode-choice"><input type="radio" name="playMode" value="exploration" '+(!isNarrative()?'checked':'')+'>跑团桌面<p>移动棋子，点击人物与物件。程序检查距离与落点。</p></label><label class="mode-choice"><input type="radio" name="playMode" value="narrative" '+(isNarrative()?'checked':'')+'>地图叙事<p>地图作为共享参考，用文字描述行动，由主持人裁定。无需棋子。</p></label>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="confirmMode">使用此模式</button>');
  $('#confirmMode').onclick=()=>{if(pendingAction||state.map.combat?.on||briefWorld()||NarrativeFlow.open(state.messages))return toast('当前状态已变化，请重新确认模式');state.playMode=$('input[name="playMode"]:checked').value;save();closeModal();renderAll();};
 }
 function updateGM(){
   if(!state.isGM&&$('#tab-gm').classList.contains('active'))$('.tab[data-tab="'+PlayMode.modes[PlayMode.get(state)].home+'"]').click();
   document.body.dataset.role=state.isGM?'gm':'player';
-  document.getElementById('gmLabel').textContent = state.isGM?(state.hostMode==='ai'?'房主':'守密人'):'玩家';
+  document.getElementById('gmLabel').textContent = state.isGM?(state.hostMode==='ai'?'房主':'主持人'):'玩家';
   const roomRole=!!(window.EW_NET && window.EW_NET.enabled);
   document.getElementById('btnGM').disabled=roomRole;
   document.getElementById('btnGM').title = state.isGM?'当前：守密人，点击切回玩家':'当前：玩家，点击切换为守密人';
@@ -5349,7 +5468,7 @@ function showHelp(){
       · <strong>缩放</strong>：工具栏 <code>−</code> <code>＋</code> 调格子大小，<code>适应</code> 一键把整块棋盘塞进视野，也可以按住 Ctrl 滚轮缩放。大棋盘（40×40）现在左右两侧都能滚到。<br>
       · 联机时地图按「每一格 / 每一个棋子」各自记录改动时间，两个人同时画地图不会互相覆盖；底图也会同步给同房间的人。</p>
       <h4>快速上手</h4>
-      <p>① 点击左侧 <code>＋</code> 创建角色，掷属性、按规则推算派生值、编辑技能。<br>
+      <p>① 玩家进入世界前建立角色；进入后查看角色状态、编辑已有角色并放置自己的棋子。<br>
       ② 在底部输入框发言或输入指令，也可点右侧骰子面板投掷。<br>
       ③ 点技能/属性名可直接发起检定；点「作战地图」放置棋子；顶部「第 N 幕」可点击推进。</p>
       <h4>指令</h4>
@@ -5536,39 +5655,138 @@ function renderRound(){
   const unit = state.system === 'dnd' ? '轮' : '幕';
   if(el) el.textContent = `第 ${Math.max(1, parseInt(state.round)||1)} ${unit}`;
 }
-function shortScenarioAction(action,target){
+function shortScenarioAction(action,target,routeState,eventPhase){
  const n=state.narrativeNotes;if(!n)return;
  let form='';
  if(action==='item')form='<label>物品保管人<select id="shortOwner">'+state.chars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></label><p>发到所选角色背包，并记录在队伍日志；不自动改变HP/SAN。</p>';
- if(action==='time')form='<label>确认用时<select id="shortMinutes"><option value="5">5分钟</option><option value="15">15分钟</option><option value="30">30分钟</option></select></label><p>按已发生的调查或赶路确认；不会自动扣血、移动人物或销毁物证。</p>';
- if(action==='finish')form='<label>结局<select id="shortEnding">'+(n.outcomes||[]).map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</select></label><label>队伍选择与未解决事项<textarea id="shortNote" maxlength="600" rows="4"></textarea></label><p>确认后锁定本团调查记录与场景，停止AI主持。请先与队伍确认选择。</p>';
+ if(action==='record')form='<label>记录机关、阵营或交涉变化<textarea id="shortRecord" maxlength="800" rows="4" placeholder="例如：实际经过的房间编号、棋盘位移、巨人的态度、记忆交换约定"></textarea></label><label>可见性<select id="shortVisibility"><option value="gm">主持人专用</option><option value="public">公开给队伍</option></select></label>';
+ if(action==='time')form='<label>确认用时<select id="shortMinutes"><option value="1">1分钟</option><option value="5">5分钟</option><option value="15">15分钟</option><option value="30">30分钟</option><option value="60">1小时</option><option value="180">3小时</option><option value="360">6小时</option></select></label><p>按已发生的调查或赶路确认；不会自动扣血、移动人物或销毁物证。</p>';
+ if(action==='finish')form='<label>结局<select id="shortEnding">'+(n.outcomes||[]).map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</select></label><label>队伍选择与未解决事项<textarea id="shortNote" maxlength="600" rows="4"></textarea></label><p>确认后锁定本团调查记录与场景。请先与队伍确认选择。</p>';
+ if(action==='transitionReveal'){const t=(n.scenes[n.current].transitions||[]).find(v=>v.id===target);form='<p>'+esc(t?.condition||'主持人确认秘密入口已经发现并开启。')+'</p>'; }
+ if(action==='sourceEvent'){const def=n.scenes[n.current].sourceEvents?.find(d=>d.id===target),phase=def?.phases?.find(p=>p.id===eventPhase);form='<p>'+esc(phase?.condition)+'</p>';if(['manifest','appease'].includes(eventPhase)){const list=state.narrativeStage?.elements.filter(e=>e.modelKey&&e.visible&&(eventPhase==='appease'||e.kind==='investigator'))||[];form+='<label>'+(eventPhase==='appease'?'确认实际死亡的生物':'登上平台的角色')+'<select id="sourceEventActor">'+list.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.label)+'</option>').join('')+'</select></label>';}}
+ if(action==='sourcePursuit'){form='<p>确认同一只蔓生怪已经沿原地牢通路抵达楼梯入口5尺内，并继续追击；保留伤势，不生成新实例。</p>';}
+ if(action==='transitionState'){form='<p>主持人确认'+(routeState==='open'?'开启':'关闭')+'这处活板门；两端共享同一状态。</p>';}
+ if(action==='encounterReveal'){const encounter=n.scenes[n.current].encounters?.find(v=>v.id===target);form='<h3>'+esc(encounter?.name)+'</h3><p>'+esc(encounter?.condition)+'</p>'; }
+ if(action==='npcReveal'){const npc=(n.npcs||[]).find(v=>v.id===target);form='<h3>'+esc(npc?.name)+'</h3><p>将公开：'+esc(npc?.appearance)+'</p>'; }
  const clue=(n.clues||[]).find(c=>c.id===target);if(clue)form='<h3>'+esc(clue.title)+'</h3><p>'+esc(clue.method)+'</p><p>失败后续：'+esc(clue.failure)+'</p><p>将公开：'+esc(clue.text)+'</p>';
- openModal({reveal:'确认公开线索',item:'记录队伍物品',time:'确认调查用时',finish:'确认结团'}[action],form+'<p id="shortActionError" role="alert"></p>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="shortConfirm">确认</button>');
- const operationId=window.StateSync.operationId(),revision=state.roomRevision;
- $('#shortConfirm').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{const body={action,target,operationId,revision};if(action==='item')body.cid=$('#shortOwner').value;if(action==='time')body.minutes=Number($('#shortMinutes').value);if(action==='finish'){body.target=$('#shortEnding').value;body.note=$('#shortNote').value;}const r=await fetch('api/narrative-action',{method:'POST',headers:roomHeaders(),body:JSON.stringify(body)});const out=await r.json();if(!r.ok)throw Error(out.error);closeModal();}catch(err){if($('#shortActionError'))$('#shortActionError').textContent=err.message;button.disabled=false;}};
+ openModal({encounterReveal:'确认遭遇',sourcePursuit:'确认追击',sourceEvent:'确认原书事件',transitionReveal:'公开通路',transitionState:'确认活板门状态',npcReveal:'介绍人物',record:'记录场景变化',reveal:'确认公开线索',item:'记录队伍物品',time:'确认调查用时',finish:'确认结团'}[action],form+'<p id="shortActionError" role="alert"></p>','<button class="btn" data-close>取消</button><button class="btn btn-primary" id="shortConfirm">确认</button>');
+ const operationId=window.StateSync.operationId(),revision=state.roomRevision,expectedScene=n.current,sceneEpoch=state.narrativeStage?.epoch,route=(n.scenes[n.current].transitions||[]).find(t=>t.id===target),expectedRouteState=route&&n.journal?.gmSourceRoutes?.[route.linkId]?.state;
+ $('#shortConfirm').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{const body={action,target,operationId,revision};if(['encounterReveal','sourcePursuit','sourceEvent'].includes(action)){body.confirmed=true;body.expectedScene=expectedScene;body.sceneEpoch=sceneEpoch;}if(action==='sourceEvent'){body.phase=eventPhase;if(eventPhase==='manifest')body.actorId=$('#sourceEventActor').value;if(eventPhase==='appease'){body.subjectId=$('#sourceEventActor').value;body.deathConfirmed=true;}}if(['transitionReveal','transitionState'].includes(action)){body.confirmed=true;body.expectedScene=expectedScene;body.sceneEpoch=sceneEpoch;}if(action==='transitionState'){body.state=routeState;body.expectedState=expectedRouteState;}if(action==='item')body.cid=$('#shortOwner').value;if(action==='time')body.minutes=Number($('#shortMinutes').value);if(action==='record'){body.note=$('#shortRecord').value;body.visibility=$('#shortVisibility').value;}if(action==='finish'){body.target=$('#shortEnding').value;body.note=$('#shortNote').value;}const r=await fetch('api/narrative-action',{method:'POST',headers:roomHeaders(),body:JSON.stringify(body)});const out=await r.json();if(!r.ok)throw Error(out.error);closeModal();}catch(err){if($('#shortActionError'))$('#shortActionError').textContent=err.message;button.disabled=false;}};
 }
+let travelPending=false;
+async function travelToScene(button,scenario){
+ if(travelPending?.id===scenario.id&&travelPending.index===scenario.current)return;
+ const index=Number(button.dataset.shortScene),target=scenario.scenes[index];
+ const previous=state.narrativeStage?.epoch,expectedScene=scenario.current;
+ const label=button.textContent;
+ const trip={id:scenario.id,index:expectedScene};travelPending=trip;button.disabled=true;button.textContent='正在前往 '+target.name+'…';
+ try{
+  const r=await fetch('api/narrative-scene',{method:'POST',headers:roomHeaders(),body:JSON.stringify({index,revision:state.roomRevision,operationId:window.StateSync.operationId(),expectedScene,sceneEpoch:previous})});
+  const out=await r.json();if(!r.ok)throw Error(out.error||'未能切换场景');
+  // The HTTP acknowledgement and room broadcast can arrive in either order.
+  for(let n=0;n<40&&state.narrativeScenario?.current===expectedScene;n++)await new Promise(resolve=>setTimeout(resolve,75));
+  if(travelPending!==trip||state.narrativeScenario?.id!==scenario.id)return;
+  if(state.narrativeScenario.current!==index)throw Error('队伍尚未抵达，请稍后再试');
+  const board=window.NarrativeStage?.builderContext().stage();
+  if(/^short-[5-8]$/.test(scenario.id)&&board?.src!==target.src&&board?.sceneKey!=='scene:'+target.id)
+   throw Error('队伍尚未抵达，请稍后再试');
+  toast('已抵达 '+target.name);
+ }catch(e){toast(e.message);}
+ finally{if(travelPending===trip)travelPending=false;button.disabled=false;button.textContent=label;}
+}
+function arrangeStoryPanel(){
+ const box=$('#shortScenario'),panel=$('#narrativePanel'),tabs=document.querySelector('[data-tab="map"]')?.parentElement;
+ if(!box||!panel||!tabs)return;
+ const wide=matchMedia('(min-width:1000px)').matches;
+ const rail=$('#mapChatDock'),body=box.querySelector('.story-body')||rail?.querySelector('.story-body');
+ const active=wide&&!box.hidden&&document.querySelector('#tab-table.active')&&rail;
+ if(body){
+  if(active&&!body.hidden){
+   if(body.parentElement!==rail)rail.insertBefore(body,$('#mapChatContent'));
+  }else if(body.parentElement===rail)box.append(body);
+ }
+ const nav=$('#storyTools');
+ if(active){
+  if(!nav){
+   const tools=document.createElement('div');tools.id='storyTools';
+   tools.append(panel.querySelector('.narrative-heading'),panel.querySelector('.narrative-utilities'));
+   tabs.append(tools);
+  }
+ }else if(nav){
+  panel.prepend(...nav.children);nav.remove();
+ }
+}
+window.addEventListener('resize',arrangeStoryPanel);
+document.addEventListener('click',event=>{if(event.target.closest('[data-tab]'))requestAnimationFrame(arrangeStoryPanel);});
 function renderNarrativeScenario(){
  const parent=document.getElementById('narrativeHint');let box=document.getElementById('shortScenario');const scenario=state.narrativeScenario;
  if(!box){box=document.createElement('section');box.id='shortScenario';parent.after(box)}
- box.hidden=!scenario||!isNarrative();if(box.hidden)return;
+ const oldBody=document.querySelector('#mapChatDock>.story-body');if(oldBody)box.append(oldBody);
+ box.hidden=!scenario||!isNarrative();if(box.hidden){arrangeStoryPanel();return;}
  const current=scenario.scenes[scenario.current],notes=state.isGM?state.narrativeNotes:null,j=scenario.journal||{clues:[],items:[],minutes:0,status:'open'},finished=j.status==='finished';
- let html='<p><strong>'+esc(scenario.title)+'</strong> · '+esc(current.name)+' · 调查用时 '+j.minutes+'分钟'+(finished?' · 已结团':'')+'</p><p>'+esc(current.description)+'</p>';
+ const records=(j.clues.length||j.items.length||j.events?.length);
+ let html='<small>'+esc(scenario.title)+' · '+j.minutes+' 分钟'+(finished?' · 已结团':'')+'</small>';
+ if(current.description&&current.description!==current.name)html+='<p>'+esc(current.description)+'</p>';
+ if(current.objective&&state.isGM)html+='<p class="act-goal">本幕目标 · '+esc(current.objective)+'</p>';
  html+=(scenario.npcs||[]).map(n=>'<p>'+esc(n.name)+'：'+esc(n.appearance)+'</p>').join('');
- html+='<details><summary>队伍记录 · '+j.clues.length+'条线索 · '+j.items.length+'件物品</summary>'+j.clues.map(c=>'<p><strong>'+esc(c.title)+'</strong>：'+esc(c.text)+'</p>').join('')+j.items.map(i=>'<p>'+esc(i.name+' · 保管：'+i.owner)+'</p>').join('')+(j.events||[]).map(e=>'<p>'+esc(e.text)+'</p>').join('')+'</details>';
- if(notes&&!finished){html+='<details><summary>主持专用 · 人物、线索与失败后续</summary><p>'+esc(notes.secret)+'</p><p>'+esc(notes.guidance)+'</p>'+(notes.npcs||[]).filter(n=>n.scene===scenario.current).map(n=>'<h4>'+esc(n.name)+'</h4><p>动机：'+esc(n.motive)+'</p><p>知情：'+esc(n.knows)+'</p><p>交谈：'+esc(n.approach)+'</p>').join('')+(notes.clues||[]).filter(c=>c.scene===scenario.current).map(c=>'<p><strong>'+esc(c.title)+'</strong> · '+esc(c.method)+'</p><p>失败后续：'+esc(c.failure)+'</p>'+(!j.clues.some(v=>v.id===c.id)?'<button class="btn" data-short-action="reveal" data-target="'+c.id+'">确认发现并公开</button>':'<p>已记录</p>')).join('')+'<p>'+esc(notes.ending)+'</p>'+((notes.evidenceGuide||[]).map(r=>'<h4>关键结论：'+esc(r.conclusion)+'</h4><p>'+esc(r.clues.map(id=>(notes.clues||[]).find(c=>c.id===id)?.title||id).join(' / '))+'</p><p>'+esc(r.fallback)+'</p>').join(''))+'<p>'+esc(notes.knowledgeLimits||'')+'</p><p>'+esc(notes.violencePlan||'')+'</p><p>'+esc(notes.safety||'')+'</p></details><div class="short-scene-actions">'+current.connections.map(i=>'<button class="btn" data-short-scene="'+i+'">带队前往 '+esc(scenario.scenes[i].name)+'</button>').join('')+(notes.items||[]).filter(i=>i.scene===scenario.current&&!j.items.some(v=>v.id===i.id)).map(i=>'<button class="btn" data-short-action="item" data-target="'+i.id+'">记录 '+esc(i.name)+'</button>').join('')+(notes.outcomes?'<button class="btn" data-short-action="time">确认用时</button><button class="btn" data-short-action="finish">结团</button>':'')+'</div>';}else if(!finished)html+='<p class="muted-sm">描述你如何调查、交谈或前往，由主持确认结果。</p>';
+ if(records)html+='<details class="story-records"><summary>队伍记录 · '+j.clues.length+'条线索 · '+j.items.length+'件物品</summary>'+j.clues.map(c=>'<p><strong>'+esc(c.title)+'</strong>：'+esc(c.text)+'</p>').join('')+j.items.map(i=>'<p>'+esc(i.name+' · 保管：'+i.owner)+'</p>').join('')+(j.events||[]).map(e=>'<p>'+esc(e.text)+'</p>').join('')+'</details>';
+ if(notes&&!finished){for(const def of notes.scenes[scenario.current].sourceEvents||[]){const status=notes.journal.gmSourceEvents?.[def.id]?.status;for(const phase of def.phases||[]){const show=phase.id==='manifest'&&!status||['appease','deny'].includes(phase.id)&&status==='manifested'||phase.id==='defeated'&&!['appeased','defeated'].includes(status)&&[...(state.narrativeStage?.elements||[]),...Object.values(notes.stageSnapshots||{}).flatMap(s=>s.elements||[])].some(e=>e.sourceInstance===def.moundInstance&&e.hp===0);if(show)html+='<button class="btn" data-short-action="sourceEvent" data-target="'+esc(def.id)+'" data-event-phase="'+esc(phase.id)+'">'+esc(phase.name)+'</button>';}}const pursuit=notes.scenes[scenario.current].sourcePassages;if(pursuit&&notes.journal.gmSourceEncounters?.[pursuit.instance]&&notes.journal.gmSourceEncounters[pursuit.instance].scene!==scenario.current)html+='<button class="btn" data-short-action="sourcePursuit" data-target="'+esc(pursuit.instance)+'">确认蔓生怪沿原楼梯追击</button>';html+=(notes.scenes[scenario.current].encounters||[]).map(e=>'<button class="btn" data-short-action="encounterReveal" data-target="'+esc(e.id)+'">确认 '+esc(e.name)+' 遭遇</button>').join('');html+='<details><summary>机关、阵营与游戏时钟</summary>'+(notes.journal.gmTimers||[]).map(t=>'<p>'+esc(t.id)+' · '+(t.fired?'已到时':Math.max(0,t.end-j.minutes)+'分钟后到时')+' · '+esc(t.gmText)+'</p>').join('')+(notes.journal.gmRecords||[]).map(r=>'<p>'+esc(r.scene)+' · '+r.minutes+'分钟：'+esc(r.text)+'</p>').join('')+'<button class="btn" data-short-action="record">记录场景变化</button></details>';html+='<details><summary>主持专用 · 人物、线索与失败后续</summary><p>'+esc(notes.secret)+'</p><p>'+esc(notes.guidance)+'</p>'+(notes.npcs||[]).filter(n=>n.scene===scenario.current).map(n=>(!(j.introducedNPCs||[]).includes(n.id)?'<button class="btn" data-short-action="npcReveal" data-target="'+n.id+'">向队伍介绍 '+esc(n.name)+'</button>':'<p>已向队伍介绍</p>')+'<h4>'+esc(n.name)+'</h4><p>动机：'+esc(n.motive)+'</p><p>知情：'+esc(n.knows)+'</p><p>交谈：'+esc(n.approach)+'</p>').join('')+(notes.clues||[]).filter(c=>c.scene===scenario.current).map(c=>'<p><strong>'+esc(c.title)+'</strong> · '+esc(c.method)+'</p><p>失败后续：'+esc(c.failure)+'</p>'+(!j.clues.some(v=>v.id===c.id)?'<button class="btn" data-short-action="reveal" data-target="'+c.id+'">确认发现并公开</button>':'<p>已记录</p>')).join('')+'<p>'+esc(notes.ending)+'</p>'+((notes.evidenceGuide||[]).map(r=>'<h4>关键结论：'+esc(r.conclusion)+'</h4><p>'+esc(r.clues.map(id=>(notes.clues||[]).find(c=>c.id===id)?.title||id).join(' / '))+'</p><p>'+esc(r.fallback)+'</p>').join(''))+'<p>'+esc(notes.knowledgeLimits||'')+'</p><p>'+esc(notes.violencePlan||'')+'</p><p>'+esc(notes.safety||'')+'</p></details><div class="short-scene-actions">'+(notes.scenes[scenario.current].transitions||[]).filter(t=>t.secret&&!(j.revealedTransitions||[]).includes(t.id)&&(!t.discoverFrom||t.discoverFrom===notes.scenes[scenario.current].id)).map(t=>'<button class="btn" data-short-action="transitionReveal" data-target="'+t.id+'">公开通往 '+esc(notes.scenes[t.to].name)+' 的通路</button>').join('')+(notes.scenes[scenario.current].transitions||[]).filter(t=>t.linkId&&notes.journal?.gmSourceRoutes?.[t.linkId]).map(t=>{const open=notes.journal.gmSourceRoutes[t.linkId].state==='open';return '<button class="btn" data-short-action="transitionState" data-target="'+esc(t.id)+'" data-route-state="'+(open?'closed':'open')+'">'+(open?'关闭':'开启')+'活板门</button>';}).join('')+current.connections.map(i=>'<button class="btn" data-short-scene="'+i+'">带队前往 '+esc(scenario.scenes[i].name)+'</button>').join('')+(notes.items||[]).filter(i=>i.scene===scenario.current&&!j.items.some(v=>v.id===i.id)).map(i=>'<button class="btn" data-short-action="item" data-target="'+i.id+'">记录 '+esc(i.name)+'</button>').join('')+(notes.outcomes?'<button class="btn" data-short-action="time">确认用时</button><button class="btn" data-short-action="finish">结团</button>':'')+'</div>';}
  if(j.summary)html+='<details open><summary>结团总结 · '+esc(j.summary.outcome)+'</summary><p>'+esc(j.summary.text)+'</p><p>'+esc(j.summary.note)+'</p><button class="btn" id="shortExport">下载结团记录</button></details>';
- box.innerHTML=html;
+ const sceneIdentity=JSON.stringify([state.roomKey,state.resetAt,scenario.id,scenario.current]);
+ const entered=box.dataset.storyScene!==sceneIdentity;
+ const expanded=finished||(state.isGM?!!box.querySelector('.story-fold')?.open:entered?(!j.battle&&!!current.description&&current.description!==current.name):box.querySelector('.story-fold')?.open);
+ const recordsOpen=records&&!entered&&box.querySelector('.story-records')?.open;
+ box.dataset.storyScene=sceneIdentity;
+ box.innerHTML='<details class="story-fold" '+(expanded?'open':'')+'><summary>'+esc(current.name)+(j.clues.length?' · '+j.clues.length+' 条线索':'')+'</summary><div class="story-body">'+html+'</div></details>';
+ if(recordsOpen)box.querySelector('.story-records').open=true;
+ const quick=document.createElement('div');quick.className='story-quick';
+ if(!j.battle)for(const b of box.querySelectorAll('[data-short-scene]'))quick.append(b);
+ if(!state.isGM)StoryActions.render(quick,scenario,()=>state,()=>toggleMapChat(true),toast);
+ box.append(quick);
+ // Keep the scene title and travel row above the variable-height notes.
+ const fold=box.querySelector('.story-fold');
+ if(!finished){
+  const body=fold.querySelector('.story-body');
+  body.hidden=!fold.open;
+  fold.ontoggle=()=>{if(!fold.isConnected)return;body.hidden=!fold.open;arrangeStoryPanel();};
+  box.append(body);
+  if(state.isGM&&quick.querySelector('[data-short-scene]'))quick.classList.add('story-travel');
+ }
  renderStoryBattle(box,j,finished,{state,esc,openModal,closeModal,roomHeaders,toast});
- box.querySelectorAll('[data-short-action]').forEach(button=>button.onclick=()=>shortScenarioAction(button.dataset.shortAction,button.dataset.target));
- box.querySelectorAll('[data-short-scene]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{const r=await fetch('api/narrative-scene',{method:'POST',headers:roomHeaders(),body:JSON.stringify({index:Number(button.dataset.shortScene),revision:state.roomRevision})});const out=await r.json();if(!r.ok)throw Error(out.error);}catch(e){toast(e.message)}finally{button.disabled=false}});
- const download=box.querySelector('#shortExport');if(download)download.onclick=()=>{const content=JSON.stringify({title:scenario.title,journal:j},null,2),url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=scenario.title+'-结团记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ box.querySelectorAll('[data-short-action]').forEach(button=>button.onclick=()=>shortScenarioAction(button.dataset.shortAction,button.dataset.target,button.dataset.routeState,button.dataset.eventPhase));
+ box.querySelectorAll('[data-short-scene]').forEach(button=>button.onclick=()=>travelToScene(button,scenario));
+ const download=box.querySelector('#shortExport');arrangeStoryPanel();if(download)download.onclick=()=>{const content=JSON.stringify({title:scenario.title,journal:j},null,2),url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=scenario.title+'-结团记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 }
 
+let characterSetupOpen=false;
+const placedOnEntry=new Set();
+function placeOnEntry(){
+ if(!personalTable()||!window.NarrativeStage||!isNarrative()||!state.narrativeStage||window.EW_NET?.enabled&&!EW_NET.synced)return;
+ const c=state.chars.find(c=>(c.system||'coc')===state.system&&canControlChar(c));
+ if(!c||placedOnEntry.has(c.id))return;
+ placedOnEntry.add(c.id);
+ if(!state.narrativeStage.elements.some(e=>e.cid===c.id&&e.visible)){
+  state.activeCharId=c.id;NarrativeStage.placeOwn();
+ }
+}
+function personalTable(){
+ const q=new URLSearchParams(location.search);
+ return !q.has('prepare')&&(!state.isGM||state.singleSession||(!q.has('room')&&state.playMode==='narrative'));
+}
+function needsCharacterSetup(){if(!personalTable())return false;if(new URLSearchParams(location.search).get('room')&&(!window.EW_NET?.enabled||!window.EW_NET.synced))return false;return !state.chars.some(c=>(c.system||'coc')===state.system&&canControlChar(c));}
+function ensureCharacterSetup(){if(document.readyState==='loading'&&!window.NarrativeStage)return;const needed=needsCharacterSetup();document.body.classList.toggle('character-setup',needed);if(!needed){if(characterSetupOpen){characterSetupOpen=false;document.getElementById('modalClose').onclick=closeModal;}placeOnEntry();return;}if(characterSetupOpen)return;characterSetupOpen=true;openCharModal(null);document.getElementById('modalTitle').textContent=state.system==='dnd'?'第一步 · 创建冒险者':'第一步 · 创建调查员';const cancel=document.querySelector('#modalFoot [data-close]');if(cancel){cancel.removeAttribute('data-close');cancel.textContent='返回首页';cancel.onclick=()=>{location.href='home.html';};}document.getElementById('modalClose').onclick=()=>{if(needsCharacterSetup())location.href='home.html';else closeModal();};}
 function renderAll(){
+  const slotPanel=document.querySelector('#modalBackdrop.show #slotPanel');
+  if(slotPanel&&!slotPanel.dataset.busy){
+   const actor=state.chars.find(c=>c.id===slotPanel.dataset.cid);
+   const latest=DndSlots.read(state.slotBook,actor);
+   if(!latest||!canControlChar(actor))closeModal();
+   else if(latest.revision!==Number(slotPanel.dataset.revision))openSlots(actor.id,slotPanel.dataset.quick==='1');
+  }
   renderNarrativeScenario();
   syncSceneInput();
   renderRound();
-  applySystem(false); updateGM(); renderDicePanel(); renderChars(); renderChat(); renderLog(); renderMap(); renderInitBar(); updatePlayMode();window.NarrativeStage?.render(state);
+  applySystem(false); updateGM(); renderDicePanel(); renderChars(); renderChat(); renderLog(); renderMap(); renderInitBar(); updatePlayMode();window.NarrativeStage?.render(state);window.SessionDesktop?.render(state);window.SessionBattleUI?.render(state);ensureCharacterSetup();
 }
 // 场景名输入框：正在输入时不回写，否则联机同步会把光标顶到末尾
 function syncSceneInput(){
@@ -5579,8 +5797,9 @@ function syncSceneInput(){
 
 /* ---------- 对外接口（供 online.js 联机层使用） ---------- */
 window.EW = {
-  openModal,closeModal,save,roomHeaders,
-  refreshAIHost:refreshRoomAIHost,
+  createSoloHero:()=>{if(state.isGM&&state.system==='dnd'&&(state.singleSession||!window.EW_NET?.enabled)&&!state.chars.some(c=>c.system==='dnd'))openCharModal(null);},
+  openMapClue:target=>shortScenarioAction('reveal',target),openModal,closeModal,save,roomHeaders,sceneMeta,cellPx,backup:()=>autoBackup('创建游戏地形'),ensureCharacterSetup,openActionCheck,sendProposal,openNarrativeCheck,openCharacterRoster,askFromConversation,openConversation:()=>toggleMapChat(true),
+
   applyRemoteState,
   showMapPing,
   setSession:(session)=>{UID=session.uid;window.EW_UID=UID;state.isGM=session.role==='gm';updateGM();},
@@ -5610,11 +5829,11 @@ window.EW = {
     const entry=new URLSearchParams(location.search);
     if(!entry.get('room')&&entry.get('setup')==='1'){
      if(state.chars.length||state.messages.length||state.scriptWorld)autoBackup('开始新的单机会话');
-     state=defaultState();state.system=entry.get('system')==='dnd'?'dnd':'coc';state.playMode=entry.get('playMode')==='narrative'?'narrative':'exploration';state.sessionDifficulty='normal';state.hostMode='human';state.isGM=true;
+     state=defaultState();state.system=entry.get('system')==='dnd'?'dnd':'coc';state.playMode='narrative';state.sessionDifficulty='normal';state.hostMode='human';state.isGM=true;
      const url=new URL(location.href);for(const key of ['setup','playMode','difficulty','players'])url.searchParams.delete(key);history.replaceState(null,'',url.pathname+url.search);
     }
-    if(new URLSearchParams(location.search).get("room"))state.isGM=false;
-    if(!state.map.bg?.src&&!state.map.tokens.length&&!Object.keys(state.map.cells).length&&!state.map.at){state.map.bg={src:'assets/maps/town-square.svg',fit:'contain',dim:.06};state.sceneName='暮港 · 小镇总图';}
+    if(new URLSearchParams(location.search).get("room"))state.isGM=false;else if(entry.get("prepare")==="1"){state.isGM=true;state.hostMode="human";state.autoCheck=false;}
+    if(!state.map.bg?.src&&!state.map.tokens.length&&!Object.keys(state.map.cells).length&&!state.map.at){state.map.bg={src:'assets/maps/stage/blank.svg',fit:'contain',dim:0};state.sceneName='跑团桌面';}
     const sys = new URLSearchParams(location.search).get('system');
     if(sys==='coc' || sys==='dnd'){
       state.system = sys;
@@ -5628,19 +5847,7 @@ renderAll();
 save();
 toast((state.system==='dnd'?'龙与地下城':'克苏鲁的呼唤')+' · 跑团桌面已就绪');
 
-// 单机首次进入（当前世界一个角色都没有）→ 直接开始车卡，别让人顶着"游客"发言
-(function firstRunCharCreation(){
-  try{
-    const online = !!new URLSearchParams(location.search).get('room');
-    const hasChar = state.chars.some(c=>(c.system||'coc')===state.system);
-    if(!online && !state.isGM && !hasChar && !window.__noAutoChar){
-      setTimeout(()=>openCharModal(null), 320);
-    }
-  }catch(e){}
+// 玩家在进入桌面前完成角色创建，联机同步后由renderAll执行同一入口。
+window.addEventListener('DOMContentLoaded',ensureCharacterSetup,{once:true});
 })();
-
-})();
-
-
-
 

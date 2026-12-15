@@ -1141,6 +1141,827 @@
         }
       ],
       "dex": 28
+    },
+    {
+      "id": "dnd-young-red-dragon",
+      "name": "青年红龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#b84332",
+      "hp": 178,
+      "ac": 18,
+      "dex": 10,
+      "official": true,
+      "source": "DND SRD 5.1 · Young Red Dragon（挑战等级 10）",
+      "traits": "多重攻击：一次啮咬和两次爪击。免疫火焰。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 10,
+          "damage": "2d10+6+1d6"
+        },
+        {
+          "name": "爪击",
+          "bonus": 10,
+          "damage": "2d6+6"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "火焰吐息",
+          "damage": "16d6",
+          "save": {
+            "ability": "dex",
+            "dc": 17,
+            "half": true
+          },
+          "area": "30尺锥形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft.",
+        "climb": "40 ft.",
+        "fly": "80 ft."
+      },
+      "cr": 10
+    },
+    {
+      "id": "dnd-young-blue-dragon",
+      "name": "青年蓝龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#4d7cac",
+      "hp": 152,
+      "ac": 18,
+      "dex": 10,
+      "official": true,
+      "source": "DND SRD 5.1 · Young Blue Dragon（挑战等级 9）",
+      "traits": "多重攻击：一次啮咬和两次爪击。免疫闪电。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 9,
+          "damage": "2d10+5+1d10"
+        },
+        {
+          "name": "爪击",
+          "bonus": 9,
+          "damage": "2d6+5"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "闪电吐息",
+          "damage": "10d10",
+          "save": {
+            "ability": "dex",
+            "dc": 16,
+            "half": true
+          },
+          "area": "60尺线形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft.",
+        "burrow": "20 ft.",
+        "fly": "80 ft."
+      },
+      "cr": 9
+    },
+    {
+      "id": "dnd-young-green-dragon",
+      "name": "青年绿龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#508761",
+      "hp": 136,
+      "ac": 18,
+      "dex": 12,
+      "official": true,
+      "source": "DND SRD 5.1 · Young Green Dragon（挑战等级 8）",
+      "traits": "多重攻击：一次啮咬和两次爪击。免疫毒素伤害和中毒状态；水陆两栖。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 7,
+          "damage": "2d10+4+2d6"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "毒气吐息",
+          "damage": "12d6",
+          "save": {
+            "ability": "con",
+            "dc": 14,
+            "half": true
+          },
+          "area": "30尺锥形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "cr": 8
+    },
+    {
+      "id": "dnd-young-black-dragon",
+      "name": "青年黑龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#526263",
+      "hp": 127,
+      "ac": 18,
+      "dex": 14,
+      "official": true,
+      "source": "DND SRD 5.1 · Young Black Dragon（挑战等级 7）",
+      "traits": "多重攻击：一次啮咬和两次爪击。免疫强酸；水陆两栖。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 7,
+          "damage": "2d10+4+1d8"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "强酸吐息",
+          "damage": "11d8",
+          "save": {
+            "ability": "dex",
+            "dc": 14,
+            "half": true
+          },
+          "area": "30尺线形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "cr": 7
+    },
+    {
+      "id": "dnd-young-white-dragon",
+      "name": "青年白龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#b5ccd0",
+      "hp": 133,
+      "ac": 17,
+      "dex": 10,
+      "official": true,
+      "source": "DND SRD 5.1 · Young White Dragon（挑战等级 6）",
+      "traits": "多重攻击：一次啮咬和两次爪击。免疫寒冷；冰行可攀爬冰面且不受冰雪困难地形影响。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 7,
+          "damage": "2d10+4+1d8"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "寒冷吐息",
+          "damage": "10d8",
+          "save": {
+            "ability": "con",
+            "dc": 15,
+            "half": true
+          },
+          "area": "30尺锥形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft.",
+        "burrow": "20 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "cr": 6
+    },
+    {
+      "id": "dnd-adult-red-dragon",
+      "name": "成年红龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#bd4c32",
+      "hp": 256,
+      "ac": 19,
+      "dex": 10,
+      "official": true,
+      "source": "DND SRD 5.1 · Adult Red Dragon（挑战等级 17）",
+      "traits": "多重攻击：可先使用恐怖威仪，再进行一次啮咬和两次爪击。免疫火焰。传奇抗性每日3次；每轮3次传奇动作，可侦测、尾击或消耗2次动作使用振翼。振翼：10尺内生物进行DC22敏捷豁免，失败受到2D6+8钝击伤害并倒地；随后可飞行至多一半飞行速度。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 14,
+          "damage": "2d10+8+2d6"
+        },
+        {
+          "name": "爪击",
+          "bonus": 14,
+          "damage": "2d6+8"
+        },
+        {
+          "name": "尾击",
+          "bonus": 14,
+          "damage": "2d8+8"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "恐怖威仪",
+          "damage": "",
+          "save": {
+            "ability": "wis",
+            "dc": 19,
+            "half": false
+          },
+          "area": "120尺内可见且可听见它的生物",
+          "recharge": "",
+          "note": "失败则恐慌1分钟；每回合结束时可重复豁免。"
+        },
+        {
+          "name": "火焰吐息",
+          "damage": "18d6",
+          "save": {
+            "ability": "dex",
+            "dc": 21,
+            "half": true
+          },
+          "area": "60尺锥形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "huge",
+      "speed": {
+        "walk": "40 ft.",
+        "climb": "40 ft.",
+        "fly": "80 ft."
+      },
+      "cr": 17
+    },
+    {
+      "id": "dnd-wyvern",
+      "name": "双足飞龙",
+      "glyph": "龙",
+      "label": "龙",
+      "color": "#a18b52",
+      "hp": 110,
+      "ac": 13,
+      "dex": 10,
+      "official": true,
+      "source": "DND SRD 5.1 · Wyvern（挑战等级 6）",
+      "traits": "多重攻击：一次啮咬和一次毒尾刺；飞行时可用爪击代替其中一次攻击。毒尾刺命中后另处理毒素豁免。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 7,
+          "damage": "2d6+4"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d8+4"
+        },
+        {
+          "name": "毒尾刺",
+          "bonus": 7,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "毒尾刺 · 命中后毒素",
+          "damage": "7d6",
+          "save": {
+            "ability": "con",
+            "dc": 15,
+            "half": true
+          },
+          "area": "被毒尾刺命中的目标",
+          "recharge": "",
+          "note": "仅在毒尾刺命中后处理；豁免成功毒素伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "20 ft.",
+        "fly": "80 ft."
+      },
+      "cr": 6
+    },
+    {
+      "id": "dnd-griffon",
+      "name": "狮鹫",
+      "glyph": "怪兽",
+      "label": "怪兽",
+      "color": "#c5aa71",
+      "hp": 59,
+      "ac": 12,
+      "dex": 15,
+      "official": true,
+      "source": "DND SRD 5.1 · Griffon（挑战等级 2）",
+      "traits": "多重攻击：一次喙击和一次爪击。敏锐视觉：依赖视觉的感知（察觉）检定具有优势。",
+      "attacks": [
+        {
+          "name": "喙击",
+          "bonus": 6,
+          "damage": "1d8+4"
+        },
+        {
+          "name": "爪击",
+          "bonus": 6,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [],
+      "size": "large",
+      "speed": {
+        "walk": "30 ft.",
+        "fly": "80 ft."
+      },
+      "cr": 2
+    },
+    {
+      "id": "dnd-owlbear",
+      "name": "枭熊",
+      "glyph": "怪兽",
+      "label": "怪兽",
+      "color": "#9e8258",
+      "hp": 59,
+      "ac": 13,
+      "dex": 12,
+      "official": true,
+      "source": "DND SRD 5.1 · Owlbear（挑战等级 3）",
+      "traits": "多重攻击：一次喙击和一次爪击。敏锐视觉与嗅觉：依赖视觉或嗅觉的感知（察觉）检定具有优势。",
+      "attacks": [
+        {
+          "name": "喙击",
+          "bonus": 7,
+          "damage": "1d10+5"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d8+5"
+        }
+      ],
+      "specialActions": [],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft."
+      },
+      "cr": 3
+    },
+    {
+      "id": "dnd-minotaur",
+      "name": "牛头人",
+      "glyph": "怪兽",
+      "label": "怪兽",
+      "color": "#987051",
+      "hp": 76,
+      "ac": 14,
+      "dex": 11,
+      "official": true,
+      "source": "DND SRD 5.1 · Minotaur（挑战等级 3）",
+      "traits": "冲锋：同回合直线移动至少10尺后顶撞命中，额外造成2D8穿刺伤害；目标须通过DC14力量豁免，否则被推开至多10尺并倒地。完美回忆走过的路径。鲁莽：本回合近战攻击可获优势，但至下回合开始前针对它的攻击也有优势。",
+      "attacks": [
+        {
+          "name": "巨斧",
+          "bonus": 6,
+          "damage": "2d12+4"
+        },
+        {
+          "name": "顶撞",
+          "bonus": 6,
+          "damage": "2d8+4"
+        }
+      ],
+      "specialActions": [],
+      "size": "large",
+      "speed": {
+        "walk": "40 ft."
+      },
+      "cr": 3
+    },
+    {
+      "id": "dnd-chimera",
+      "name": "奇美拉",
+      "glyph": "怪兽",
+      "label": "怪兽",
+      "color": "#a78458",
+      "hp": 114,
+      "ac": 14,
+      "dex": 11,
+      "official": true,
+      "source": "DND SRD 5.1 · Chimera（挑战等级 6）",
+      "traits": "多重攻击：一次啮咬、一次顶撞和一次爪击；火焰吐息可用时，可代替啮咬或顶撞。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 7,
+          "damage": "2d6+4"
+        },
+        {
+          "name": "顶撞",
+          "bonus": 7,
+          "damage": "1d12+4"
+        },
+        {
+          "name": "爪击",
+          "bonus": 7,
+          "damage": "2d6+4"
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "火焰吐息",
+          "damage": "7d8",
+          "save": {
+            "ability": "dex",
+            "dc": 15,
+            "half": true
+          },
+          "area": "15尺锥形",
+          "recharge": "5–6",
+          "note": "豁免成功伤害减半。"
+        }
+      ],
+      "size": "large",
+      "speed": {
+        "walk": "30 ft.",
+        "fly": "60 ft."
+      },
+      "cr": 6
+    },
+    {
+      "id": "dnd-hydra",
+      "name": "多头蛇",
+      "glyph": "怪兽",
+      "label": "怪兽",
+      "color": "#668c74",
+      "hp": 172,
+      "ac": 15,
+      "dex": 12,
+      "official": true,
+      "source": "DND SRD 5.1 · Hydra（挑战等级 8）",
+      "traits": "起始五颗头，多重攻击次数等于头数。单回合受到至少25点伤害则失去一颗头；全部头死去则死亡。回合结束时每颗失去的头长出两颗新头，每颗新生头恢复10HP；本回合受到火焰伤害则阻止再生。每颗额外的头提供一次仅用于借机攻击的额外反应；多头状态对多项状态豁免有优势。可屏息1小时，睡眠时至少一颗头保持清醒。",
+      "attacks": [
+        {
+          "name": "啮咬",
+          "bonus": 8,
+          "damage": "1d10+5"
+        }
+      ],
+      "specialActions": [],
+      "size": "huge",
+      "speed": {
+        "walk": "30 ft.",
+        "swim": "30 ft."
+      },
+      "cr": 8
+    },
+    {
+      "id": "dnd-air-elemental",
+      "name": "空气元素",
+      "glyph": "空",
+      "label": "空",
+      "color": "#748f78",
+      "hp": 90,
+      "hpMax": 90,
+      "ac": 15,
+      "dex": 20,
+      "size": "large",
+      "speed": {
+        "fly": "90 ft.",
+        "hover": true
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Air Elemental",
+      "traits": "气流形体与旋风需按条目裁定。",
+      "attacks": [
+        {
+          "name": "Slam",
+          "bonus": 8,
+          "damage": "2d8+5",
+          "text": "Melee Weapon Attack: +8 to hit, reach 5 ft., one target. Hit: 14 (2d8 + 5) bludgeoning damage."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The elemental makes two slam attacks.",
+          "manual": true
+        },
+        {
+          "name": "Whirlwind",
+          "text": "Each creature in the elemental's space must make a DC 13 Strength saving throw. On a failure, a target takes 15 (3d8 + 2) bludgeoning damage and is flung up 20 feet away from the elemental in a random direction and knocked prone. If a thrown target strikes an object, such as a wall or floor, the target takes 3 (1d6) bludgeoning damage for every 10 feet it was thrown. If the target is thrown at another creature, that creature must succeed on a DC 13 Dexterity saving throw or take the same damage and be knocked prone.\nIf the saving throw is successful, the target takes half the bludgeoning damage and isn't flung away or knocked prone.",
+          "manual": true
+        }
+      ],
+      "description": "elemental · neutral",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-earth-elemental",
+      "name": "土元素",
+      "glyph": "土",
+      "label": "土",
+      "color": "#748f78",
+      "hp": 126,
+      "hpMax": 126,
+      "ac": 17,
+      "dex": 8,
+      "size": "large",
+      "speed": {
+        "walk": "30 ft.",
+        "burrow": "30 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Earth Elemental",
+      "traits": "土行与攻城怪物特性需按条目裁定。",
+      "attacks": [
+        {
+          "name": "Slam",
+          "bonus": 8,
+          "damage": "2d8+5",
+          "text": "Melee Weapon Attack: +8 to hit, reach 10 ft., one target. Hit: 14 (2d8 + 5) bludgeoning damage."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The elemental makes two slam attacks.",
+          "manual": true
+        }
+      ],
+      "description": "elemental · neutral",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-fire-elemental",
+      "name": "火元素",
+      "glyph": "火",
+      "label": "火",
+      "color": "#748f78",
+      "hp": 102,
+      "hpMax": 102,
+      "ac": 13,
+      "dex": 17,
+      "size": "large",
+      "speed": {
+        "walk": "50 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Fire Elemental",
+      "traits": "火焰形体、点燃与水敏弱点需按条目裁定。",
+      "attacks": [
+        {
+          "name": "Touch",
+          "bonus": 6,
+          "damage": "2d6+3",
+          "text": "Melee Weapon Attack: +6 to hit, reach 5 ft., one target. Hit: 10 (2d6 + 3) fire damage. If the target is a creature or a flammable object, it ignites. Until a creature takes an action to douse the fire, the target takes 5 (1d10) fire damage at the start of each of its turns."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The elemental makes two touch attacks.",
+          "manual": true
+        }
+      ],
+      "description": "elemental · neutral",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-water-elemental",
+      "name": "水元素",
+      "glyph": "水",
+      "label": "水",
+      "color": "#748f78",
+      "hp": 114,
+      "hpMax": 114,
+      "ac": 14,
+      "dex": 14,
+      "size": "large",
+      "speed": {
+        "walk": "30 ft.",
+        "swim": "90 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Water Elemental",
+      "traits": "水形体与席卷需按条目裁定。",
+      "attacks": [
+        {
+          "name": "Slam",
+          "bonus": 7,
+          "damage": "2d8+4",
+          "text": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) bludgeoning damage."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The elemental makes two slam attacks.",
+          "manual": true
+        },
+        {
+          "name": "Whelm",
+          "text": "Each creature in the elemental's space must make a DC 15 Strength saving throw. On a failure, a target takes 13 (2d8 + 4) bludgeoning damage. If it is Large or smaller, it is also grappled (escape DC 14). Until this grapple ends, the target is restrained and unable to breathe unless it can breathe water. If the saving throw is successful, the target is pushed out of the elemental's space.\nThe elemental can grapple one Large creature or up to two Medium or smaller creatures at one time. At the start of each of the elemental's turns, each target grappled by it takes 13 (2d8 + 4) bludgeoning damage. A creature within 5 feet of the elemental can pull a creature or object out of it by taking an action to make a DC 14 Strength and succeeding.",
+          "manual": true
+        }
+      ],
+      "description": "elemental · neutral",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-gelatinous-cube",
+      "name": "胶质方块",
+      "glyph": "胶",
+      "label": "胶",
+      "color": "#748f78",
+      "hp": 84,
+      "hpMax": 84,
+      "ac": 6,
+      "dex": 3,
+      "size": "large",
+      "speed": {
+        "walk": "15 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Gelatinous Cube",
+      "traits": "透明与吞噬需按条目裁定；棋子身体仍保持实体像素。",
+      "attacks": [
+        {
+          "name": "Pseudopod",
+          "bonus": 4,
+          "damage": "3d6",
+          "text": "Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 10 (3d6) acid damage."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Engulf",
+          "text": "The cube moves up to its speed. While doing so, it can enter Large or smaller creatures' spaces. Whenever the cube enters a creature's space, the creature must make a DC 12 Dexterity saving throw.\nOn a successful save, the creature can choose to be pushed 5 feet back or to the side of the cube. A creature that chooses not to be pushed suffers the consequences of a failed saving throw.\nOn a failed save, the cube enters the creature's space, and the creature takes 10 (3d6) acid damage and is engulfed. The engulfed creature can't breathe, is restrained, and takes 21 (6d6) acid damage at the start of each of the cube's turns. When the cube moves, the engulfed creature moves with it.\nAn engulfed creature can try to escape by taking an action to make a DC 12 Strength check. On a success, the creature escapes and enters a space of its choice within 5 feet of the cube.",
+          "manual": true
+        }
+      ],
+      "description": "ooze · unaligned",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-black-pudding",
+      "name": "黑布丁",
+      "glyph": "黑",
+      "label": "黑",
+      "color": "#748f78",
+      "hp": 85,
+      "hpMax": 85,
+      "ac": 7,
+      "dex": 5,
+      "size": "large",
+      "speed": {
+        "walk": "20 ft.",
+        "climb": "20 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Black Pudding",
+      "traits": "腐蚀与分裂需按条目裁定。",
+      "attacks": [
+        {
+          "name": "Pseudopod",
+          "bonus": 5,
+          "damage": "1d6+3+4d8",
+          "text": "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 6 (1d6 + 3) bludgeoning damage plus 18 (4d8) acid damage. In addition, nonmagical armor worn by the target is partly dissolved and takes a permanent and cumulative -1 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10."
+        }
+      ],
+      "specialActions": [],
+      "description": "ooze · unaligned",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-giant-scorpion",
+      "name": "巨蝎",
+      "glyph": "巨",
+      "label": "巨",
+      "color": "#748f78",
+      "hp": 52,
+      "hpMax": 52,
+      "ac": 15,
+      "dex": 13,
+      "size": "large",
+      "speed": {
+        "walk": "40 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Giant Scorpion",
+      "traits": "两次钳击和一次尾刺；钳击擒抱须按条目处理。",
+      "attacks": [
+        {
+          "name": "Claw",
+          "bonus": 4,
+          "damage": "1d8+2",
+          "text": "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 6 (1d8 + 2) bludgeoning damage, and the target is grappled (escape DC 12). The scorpion has two claws, each of which can grapple only one target."
+        },
+        {
+          "name": "Sting",
+          "bonus": 4,
+          "damage": "1d10+2",
+          "text": "Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 7 (1d10 + 2) piercing damage, and the target must make a DC 12 Constitution saving throw, taking 22 (4d10) poison damage on a failed save, or half as much damage on a successful one."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The scorpion makes three attacks: two with its claws and one with its sting.",
+          "manual": true
+        }
+      ],
+      "description": "beast · unaligned",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
+    },
+    {
+      "id": "dnd-medusa",
+      "name": "美杜莎",
+      "glyph": "美",
+      "label": "美",
+      "color": "#748f78",
+      "hp": 127,
+      "hpMax": 127,
+      "ac": 15,
+      "dex": 15,
+      "size": "medium",
+      "speed": {
+        "walk": "30 ft."
+      },
+      "official": true,
+      "source": "DND5e SRD5.1 · Medusa",
+      "traits": "石化凝视需核对可见性、距离、视线和豁免，暂由主持人裁定。",
+      "attacks": [
+        {
+          "name": "Snake Hair",
+          "bonus": 5,
+          "damage": "1d4+2+4d6",
+          "text": "Melee Weapon Attack: +5 to hit, reach 5 ft., one creature. Hit: 4 (1d4 + 2) piercing damage plus 14 (4d6) poison damage."
+        },
+        {
+          "name": "Shortsword",
+          "bonus": 5,
+          "damage": "1d6+2",
+          "text": "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) piercing damage."
+        },
+        {
+          "name": "Longbow",
+          "bonus": 5,
+          "damage": "1d8+2+2d6",
+          "text": "Ranged Weapon Attack: +5 to hit, range 150/600 ft., one target. Hit: 6 (1d8 + 2) piercing damage plus 7 (2d6) poison damage."
+        }
+      ],
+      "specialActions": [
+        {
+          "name": "Multiattack",
+          "text": "The medusa makes either three melee attacks--one with its snake hair and two with its shortsword--or two ranged attacks with its longbow.",
+          "manual": true
+        }
+      ],
+      "description": "monstrosity · lawful evil",
+      "design": "四向像素模型；形体遵守SRD怪物描述，特殊能力未声称全部自动实现。"
     }
   ]
 };if(typeof module==='object'&&module.exports)module.exports=api;else root.MonsterLibrary=api;})(typeof window==='undefined'?globalThis:window);

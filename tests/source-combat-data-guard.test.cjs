@@ -1,0 +1,5 @@
+const a=require('node:assert/strict'),C=require('../src/narrative/stage-combat');
+const source={id:'ogre',kind:'monster',modelKey:'dnd-ogre',visible:true,x:50,y:50},target={id:'unconfigured',kind:'monster',modelKey:'dnd-allosaurus',visible:true,x:55,y:50},stage={system:'dnd',feetAcross:100,src:'test',elements:[source,target],receipts:[],revision:0};const state={system:'dnd',chars:[],map:{},messages:[]},book={revision:0,journal:{battle:{index:0}}},body={source:'ogre',target:'unconfigured',confirmedRules:true,combatAction:'attack',attackId:'greatclub',battleRevision:0,operationId:'source_guard_001'};
+let rolls=0;const before=JSON.stringify({state,stage,book});a.throws(()=>C.act(state,stage,body,book,()=>{rolls++;return 1;}),/缺少规则数据/);a.equal(rolls,0);a.equal(JSON.stringify({state,stage,book}),before);
+target.kind='investigator';target.modelKey='hero-fighter-male';target.cid='missing';a.throws(()=>C.act(state,stage,body,book,()=>1),/绑定有效/);
+console.log('Unconfigured source creatures and unbound character art cannot be resolved using guessed AC or zero HP; no rolls or state changes occur.');

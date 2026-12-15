@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'),R=require('../src/narrative/stage-routing'),D=require('../src/narrative/stage-doors'),M=require('../src/narrative/stage-model');
+let stage={system:'dnd',feetAcross:40,feetDown:65,src:'assets/maps/stage/blank.svg',elements:[],drawings:[{kind:'wall',points:[{x:50,y:0},{x:50,y:100}]}],terrain:{},doors:[]};
+stage.doors=[D.clean({x:3,y:5,edge:'east',orientation:'vertical',material:'wood',state:'closed',secret:true},'source_secret',stage)];
+const actor={id:'party',label:'战士',kind:'investigator',modelKey:'hero-fighter-male',cid:'pc',size:'medium',visible:true,...R.point(stage,{x:3,y:5})};stage.elements=[actor];
+a(R.placement({...stage,elements:[]},actor,{system:'dnd',chars:[]}));a.throws(()=>R.route(stage,actor.id,R.point(stage,{x:4,y:5}),{system:'dnd',chars:[]}));
+a.deepEqual(D.view(stage,false),[]);a.equal(M.view(stage,false).doors.length,0);
+a.throws(()=>D.act(stage,{action:'doorUse',target:'source_secret',actorId:'party',use:'open'},null,'player',['pc']));
+D.act(stage,{action:'doorEdit',target:'source_secret',state:'open'},null,'gm');a.equal(D.view(stage,false).length,1);a.equal(stage.doors[0].revealed,true);
+a.equal(R.route(stage,actor.id,R.point(stage,{x:4,y:5}),{system:'dnd',chars:[]}).cost,5);a.equal(stage.terrain['3,5'],undefined);
+a.deepEqual(D.position(stage,stage.doors[0]),{x:50,y:5.5*100/13,width:12.5,height:100/13});
+const imported=M.importScene(stage,[{src:stage.src}],'dnd');a.equal(imported.doors[0].edge,'east');a.equal(imported.doors[0].secret,true);a.equal(imported.terrain['3,5'],undefined);
+console.log('Source doors stay on wall edges, preserve adjacent floors, block closed passages and conceal secrets until the GM reveals them.');

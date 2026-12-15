@@ -1,0 +1,74 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+const probe=require('node:net').createServer().listen(0,'127.0.0.1');
+await require('node:events').once(probe,'listening');
+const port=probe.address().port;
+await new Promise(r=>probe.close(r));
+fs.mkdirSync('work',{recursive:true});
+const dir=fs.mkdtempSync(require('os').tmpdir()+'/act-map-');
+const srv=require('child_process').spawn(process.execPath,['server/server.js'],{env:{...process.env,PORT:String(port),RPG_DATA_DIR:dir},windowsHide:true,stdio:'ignore'});
+let b;
+try{
+ b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',ignoreDefaultArgs:['--disable-back-forward-cache']});
+ const page=await b.newPage(),url='http://127.0.0.1:'+port+'/home.html';
+ page.setDefaultTimeout(9000);page.on('pageerror',e=>console.log(e.message));
+ for(let i=0;i<40;i++){try{await page.goto(url);break;}catch{await page.waitForTimeout(100);}}
+ await page.click('.world-dnd');
+ await page.click('#setupNext');
+ await page.waitForURL('**/index.html*');
+ await page.waitForSelector('#modalBackdrop.show #f_name');
+ await page.goBack({waitUntil:'commit'});
+ await page.locator('#setupNext:enabled').waitFor();
+ await page.selectOption('#scenario','local-source-map-draft');
+ await page.click('#setupNext');
+ await page.waitForURL('**/index.html?room=*');
+ await page.fill('#f_name','Rin');
+ await page.selectOption('#f_class',{label:'法师'});
+ await page.fill('#f_level','5');
+ await page.fill('#knownAbilities input','火球术');
+ await page.click('#knownAbilities button');
+ await page.click('#btnSaveChar');
+ await page.locator('#stageBoard .stage-module').first().waitFor();
+ assert.match(await page.locator('body').innerText(),/死亡之屋/);
+ await page.waitForSelector('.stage-casting');
+ await page.waitForFunction(()=>EW.getState().chars[0]?.abilityIds?.length===1);
+ const bounds=await page.locator('#stageBoard').boundingBox();
+ await page.locator('#stageBoard').click({position:{x:bounds.width*.4,y:bounds.height*.5}});
+ await page.waitForSelector('#stageBoard .stage-unit');
+
+ await page.setViewportSize({width:1366,height:768});
+ await page.waitForTimeout(350);
+ const board=await page.locator('#stageBoard').boundingBox();
+ console.log(board);assert.ok(board.y+board.height<=768&&board.height>400);
+ const go=async index=>{
+  await page.locator('[data-short-scene="'+index+'"]').first().click();
+  await page.waitForFunction(i=>EW.getState().narrativeScenario.current===i&&EW.getState().narrativeStage.sceneKey==='scene:'+EW.getState().narrativeScenario.scenes[i].id,index);
+  assert.equal(await page.locator('#stageBoard .stage-unit').count(),1);
+ };
+ for(const i of [1,2,1])await go(i);
+ await page.setViewportSize({width:1890,height:930});
+ await page.waitForTimeout(200);
+ const collapsed=await page.locator('#stageBoard').boundingBox();
+ await page.click('.story-fold summary');
+ await page.waitForSelector('#mapChatDock>.story-body');
+ assert.deepEqual(await page.locator('#stageBoard').boundingBox(),collapsed);
+ const position=()=>page.locator('.story-quick').boundingBox();
+ const before=await position();
+ await go(0);
+ const after=await position();
+ console.log(before,after);
+ assert.equal(before.x,after.x);assert.equal(before.y,after.y);
+ assert.equal(await page.locator('.story-fold').evaluate(e=>e.open),true);
+ assert.equal(await page.locator('#stageAdd,.travel-status').count(),0);
+ await page.waitForTimeout(3100);
+ console.log(collapsed);assert.ok(collapsed.height>board.height);
+ assert.deepEqual(await page.locator('#stageBoard').boundingBox(),collapsed);
+ assert.equal(await page.locator('#mapChatDock>.story-body').count(),1);
+ console.log(collapsed,await page.locator('#stageBoard').boundingBox());
+ await page.screenshot({path:'work/house-wide.png'});
+ await page.locator('#shortScenario').screenshot({path:'work/travel-header.png'});
+ console.log('House travel OK');
+}finally{await b?.close();srv.kill();}
+})();

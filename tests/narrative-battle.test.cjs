@@ -10,7 +10,7 @@ test('叙事战斗按版本推进，检定未结束、玩家操作、重放均�
   if(!r.duplicate){room.state=r.state;room.narrative=r.scenario;room.rev++}
   return r;
  }
- const rows=[{cid:'a',name:'错误名称',score:70},{name:'车站守卫',score:55}];
+ const rows=[{cid:'a',name:'错误名称',score:70},{name:'车站守卫',score:55,confirmed:true,skill:25,dodge:27,build:0,attacks:1}];
  const start=command('battleStart',{rows});
  a.throws(()=>n.transact(room,start,{role:'player'}),/主持人/);
  a.throws(()=>run(command('battleStart',{rows:[rows[0],rows[0]]})),/不同/);

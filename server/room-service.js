@@ -19,10 +19,10 @@ function handle(req,res,rooms,persist,limit,lobby){
       if(Object.keys(rooms).length>=limit)return reply(429,{error:'房间数量已达上限'});
       const id=crypto.randomBytes(4).toString('hex').toUpperCase(),gm=member(b.nick,'gm');
       let teamApi=null;if(b.teamApi){try{teamApi=require('./team-api').validate(b.teamApi);}catch(e){return reply(400,{error:e.message});}}
-      let setup=null;if(b.setup){try{setup=require('../session-setup').validate(b);}catch(e){return reply(400,{error:e.message});}if(setup.hostMode==='ai'&&!require('./gm-service').available(teamApi))return reply(503,{error:'AI主持服务尚未配置，请选择真人主持或配置服务'});}
-      const system=setup?.system||(b.system==='dnd'?'dnd':'coc'),state=setup?{system,playMode:setup.playMode,sessionDifficulty:setup.difficulty,chars:[],messages:[],logs:[],activeCharId:null,sceneName:'暮港 · 小镇总图',isGM:true,round:1,autoCheck:true,dndDC:10,gmNotes:'',gmOutput:'',resetAt:0,map:{size:20,tokens:[],cells:{},rm:{},at:0,bg:{src:'assets/maps/town-square.svg',fit:'contain',dim:.06},fog:{on:false,cells:{},resetAt:0},combat:{on:false,round:1,cur:'',acted:[],at:0}}}:null;
-      rooms[id]={teamApi,setup,single:setup?.connection==='single',playerLimit:setup?.players||23,story:{npcSeed:gm.uid,evidence:require('./field').evidence(gm.uid),...(setup?{aiHost:{enabled:setup.hostMode==='ai',strictRules:true,handledIds:[],allowTravel:false,allowEncounters:false}}:{})},state,rev:0,clients:new Set(),updated:Date.now(),active:Date.now(),system,members:[gm]};
-      if(setup?.playMode==='narrative'&&b.scenario){try{rooms[id].narrative=require('./narrative-scenarios').start(state,require('./narrative-scenarios').select(b.scenario,system));}catch(e){delete rooms[id];return reply(400,{error:e.message});}}
+      let setup=null;if(b.setup){try{setup=require('../session-setup').validate({...b,hostMode:'human',difficulty:'normal'});}catch(e){return reply(400,{error:e.message});}}
+      const system=setup?.system||(b.system==='dnd'?'dnd':'coc'),state=setup?{system,playMode:setup.playMode,sessionDifficulty:setup.difficulty,chars:[],messages:[],logs:[],activeCharId:null,sceneName:'跑团桌面',isGM:true,round:1,autoCheck:true,dndDC:10,gmNotes:'',gmOutput:'',resetAt:0,map:{size:20,tokens:[],cells:{},rm:{},at:0,bg:{src:'assets/maps/stage/blank.svg',fit:'contain',dim:0},fog:{on:false,cells:{},resetAt:0},combat:{on:false,round:1,cur:'',acted:[],at:0}}}:null;
+      rooms[id]={teamApi,setup,single:setup?.connection==='single',playerLimit:setup?.players||23,story:{npcSeed:gm.uid,evidence:require('./field').evidence(gm.uid),...(setup?{aiHost:{enabled:false,strictRules:true,handledIds:[],allowTravel:false,allowEncounters:false}}:{})},state,rev:0,clients:new Set(),updated:Date.now(),active:Date.now(),system,members:[gm]};
+      if(setup?.playMode==='narrative'&&b.scenario){try{rooms[id].narrative=require('./narrative-scenarios').start(state,b.scenario==='custom'?require('./custom-scenario')(b.customScenario,system):require('./narrative-scenarios').select(b.scenario,system));const stage=require('./narrative-scenarios').stageFor(rooms[id].narrative,0);if(stage)rooms[id].stage=stage;}catch(e){delete rooms[id];return reply(400,{error:e.message});}}
       const waiting=lobby?.admit(rooms,id,req.headers['x-wait-ticket'],true);
       if(waiting){delete rooms[id];return reply(429,waiting)}
       if(!rooms[id].single)friends?.sharedRooms.add(id);
@@ -52,10 +52,11 @@ function handle(req,res,rooms,persist,limit,lobby){
 }
 function authorizeState(ws,room,clean){
   const prev=room.state;
+  clean.system=room.system||prev?.system||clean.system;
   const own=c=>c.ownerUid===ws._uid;
   const previousMsgs=new Set((prev?.messages || []).map(m=>m.id));
   let msgs=clean.messages.filter(m=>!previousMsgs.has(m.id)).map(m=>({...m,uid:ws._uid,role:ws._role==='gm'&&(!room.aiHosting||['request','result','cancel'].includes(m.data?.narrative?.kind))?'gm':'',author:ws._role==='gm'&&!room.aiHosting?'守密人 (GM)':ws._nick,ts:Date.now()}));
-  msgs=require('../narrative-flow').authorize(msgs,prev?.messages||[],prev?.chars||clean.chars,ws._role,ws._uid,prev?.map?.bg?.src);
+  msgs=require('../narrative-flow').authorize(msgs,prev?.messages||[],prev?.chars||clean.chars,ws._role,ws._uid,prev?.map?.bg?.src,prev);
   if(ws._role==='gm'){
     clean.chars=clean.chars.map(c=>({...c,ownerUid:(prev?.chars || []).find(v=>v.id===c.id)?.ownerUid || ws._uid}));
     clean.messages=(prev?.messages || []).concat(msgs).slice(-500);clean.logs=[];

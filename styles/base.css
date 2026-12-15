@@ -1244,6 +1244,11 @@ button:disabled{opacity:.5;cursor:wait}
 .map-grid .token.mini-token.sz-medium .mini-figure.hi{height:130%}
 .map-grid .token.mini-token.sz-large  .mini-figure.hi{height:170%}
 .map-grid .token.mini-token.sz-huge   .mini-figure.hi{height:220%}
+.map-grid .token.mini-token.sz-large .mini-figure:not(.hi){height:170%;width:170%;left:-35%}
+.map-grid .token.mini-token.sz-huge .mini-figure:not(.hi){height:220%;width:220%;left:-60%}
+.monster-save-action{margin:12px 0;padding:12px;border-left:3px solid #b8a16b;background:#18272b;border-radius:4px}
+.monster-save-action p{margin:6px 0;line-height:1.65}
+.npc-chip[hidden]{display:none}
 .map-grid .token.mini-token:not(.down):hover .mini-figure.hi{
   transform:translateX(-50%) translateY(-4%) scale(1.05);
 }

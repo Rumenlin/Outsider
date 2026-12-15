@@ -1,0 +1,376 @@
+{
+  "source": "SRD 5.1 · Wizards of the Coast · CC BY 4.0",
+  "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "monsters": [
+    {
+      "id": "dnd-grick",
+      "name": "伽瑞克",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        318
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "medium",
+      "type": "monstrosity",
+      "hp": 27,
+      "ac": 14,
+      "abilities": {
+        "str": 14,
+        "dex": 14,
+        "con": 11,
+        "int": 3,
+        "wis": 14,
+        "cha": 5
+      },
+      "speed": {
+        "walk": 30,
+        "climb": 30
+      },
+      "immune": [],
+      "resist": [
+        "bludgeoning, piercing, and slashing from nonmagical weapons"
+      ],
+      "vulnerable": [],
+      "conditionImmune": [],
+      "actions": [
+        {
+          "name": "Multiattack",
+          "sourceText": "The grick makes one attack with its tentacles. If that attack hits, the grick can make one beak attack against the same target."
+        },
+        {
+          "name": "Tentacles",
+          "sourceText": "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 9 (2d6 + 2) slashing damage.",
+          "attackBonus": 4
+        },
+        {
+          "name": "Beak",
+          "sourceText": "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) piercing damage.",
+          "attackBonus": 4
+        }
+      ],
+      "traits": [
+        {
+          "name": "Stone Camouflage",
+          "sourceText": "The grick has advantage on Dexterity (Stealth) checks made to hide in rocky terrain."
+        }
+      ],
+      "manual": "触手命中后才能对同一目标追加喙击；石地伪装由主持人确认。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    },
+    {
+      "id": "dnd-ghast",
+      "name": "腐尸",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        311,
+        312
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "medium",
+      "type": "undead",
+      "hp": 36,
+      "ac": 13,
+      "abilities": {
+        "str": 16,
+        "dex": 17,
+        "con": 10,
+        "int": 11,
+        "wis": 10,
+        "cha": 8
+      },
+      "speed": {
+        "walk": 30
+      },
+      "immune": [
+        "poison"
+      ],
+      "resist": [
+        "necrotic"
+      ],
+      "vulnerable": [],
+      "conditionImmune": [
+        "poisoned",
+        "charmed",
+        "exhaustion"
+      ],
+      "actions": [
+        {
+          "name": "Bite",
+          "sourceText": "Melee Weapon Attack: +3 to hit, reach 5 ft., one creature. Hit: 12 (2d8 + 3) piercing damage.",
+          "attackBonus": 3
+        },
+        {
+          "name": "Claws",
+          "sourceText": "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 10 (2d6 + 3) slashing damage. If the target is a creature other than an undead, it must succeed on a DC 10 Constitution saving throw or be paralyzed for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+          "attackBonus": 5
+        }
+      ],
+      "traits": [
+        {
+          "name": "Stench",
+          "sourceText": "Any creature that starts its turn within 5 ft. of the ghast must succeed on a DC 10 Constitution saving throw or be poisoned until the start of its next turn. On a successful saving throw, the creature is immune to the ghast's Stench for 24 hours."
+        },
+        {
+          "name": "Turn Defiance",
+          "sourceText": "The ghast and any ghouls within 30 ft. of it have advantage on saving throws against effects that turn undead."
+        }
+      ],
+      "manual": "臭气、抗驱散和爪击麻痹依条文由主持人确认；爪击不沿用食尸鬼的精灵豁免。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    },
+    {
+      "id": "dnd-shadow",
+      "name": "暗影",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        344,
+        345
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "medium",
+      "type": "undead",
+      "hp": 16,
+      "ac": 12,
+      "abilities": {
+        "str": 6,
+        "dex": 14,
+        "con": 13,
+        "int": 6,
+        "wis": 10,
+        "cha": 8
+      },
+      "speed": {
+        "walk": 40
+      },
+      "immune": [
+        "necrotic",
+        "poison"
+      ],
+      "resist": [
+        "acid",
+        "cold",
+        "fire",
+        "lightning",
+        "thunder",
+        "bludgeoning, piercing, and slashing from nonmagical weapons"
+      ],
+      "vulnerable": [
+        "radiant"
+      ],
+      "conditionImmune": [
+        "exhaustion",
+        "frightened",
+        "grappled",
+        "paralyzed",
+        "petrified",
+        "poisoned",
+        "prone",
+        "restrained"
+      ],
+      "actions": [
+        {
+          "name": "Strength Drain",
+          "sourceText": "Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 9 (2d6 + 2) necrotic damage, and the target's Strength score is reduced by 1d4. The target dies if this reduces its Strength to 0. Otherwise, the reduction lasts until the target finishes a short or long rest.\nIf a non-evil humanoid dies from this attack, a new shadow rises from the corpse 1d4 hours later.",
+          "attackBonus": 4
+        }
+      ],
+      "traits": [
+        {
+          "name": "Amorphous",
+          "sourceText": "The shadow can move through a space as narrow as 1 inch wide without squeezing."
+        },
+        {
+          "name": "Shadow Stealth",
+          "sourceText": "While in dim light or darkness, the shadow can take the Hide action as a bonus action. Its stealth bonus is also improved to +6."
+        },
+        {
+          "name": "Sunlight Weakness",
+          "sourceText": "While in sunlight, the shadow has disadvantage on attack rolls, ability checks, and saving throws."
+        }
+      ],
+      "manual": "力量汲取另减1d4力量，降至0即死亡；休息恢复、后续生成、阴影潜行和日光弱点由主持人裁定。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    },
+    {
+      "id": "dnd-shambling-mound",
+      "name": "蔓生怪",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        345
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "large",
+      "type": "plant",
+      "hp": 136,
+      "ac": 15,
+      "abilities": {
+        "str": 18,
+        "dex": 8,
+        "con": 16,
+        "int": 5,
+        "wis": 10,
+        "cha": 5
+      },
+      "speed": {
+        "walk": 20,
+        "swim": 20
+      },
+      "immune": [
+        "lightning"
+      ],
+      "resist": [
+        "cold",
+        "fire"
+      ],
+      "vulnerable": [],
+      "conditionImmune": [
+        "blinded",
+        "blinded",
+        "exhaustion"
+      ],
+      "actions": [
+        {
+          "name": "Multiattack",
+          "sourceText": "The shambling mound makes two slam attacks. If both attacks hit a Medium or smaller target, the target is grappled (escape DC 14), and the shambling mound uses its Engulf on it."
+        },
+        {
+          "name": "Slam",
+          "sourceText": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) bludgeoning damage.",
+          "attackBonus": 7
+        },
+        {
+          "name": "Engulf",
+          "sourceText": "The shambling mound engulfs a Medium or smaller creature grappled by it. The engulfed target is blinded, restrained, and unable to breathe, and it must succeed on a DC 14 Constitution saving throw at the start of each of the mound's turns or take 13 (2d8 + 4) bludgeoning damage. If the mound moves, the engulfed target moves with it. The mound can have only one creature engulfed at a time."
+        }
+      ],
+      "traits": [
+        {
+          "name": "Lightning Absorption",
+          "sourceText": "Whenever the shambling mound is subjected to lightning damage, it takes no damage and regains a number of hit points equal to the lightning damage dealt."
+        }
+      ],
+      "manual": "闪电伤害恢复HP；两次猛击均命中中型或更小目标后擒抱与吞没。吞没只能容纳一名目标，呼吸、随动与每回合豁免由主持人确认。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    },
+    {
+      "id": "dnd-swarm-of-insects",
+      "name": "虫群",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        389,
+        390
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "medium",
+      "type": "swarm of Tiny beasts",
+      "hp": 22,
+      "ac": 12,
+      "abilities": {
+        "str": 3,
+        "dex": 13,
+        "con": 10,
+        "int": 1,
+        "wis": 7,
+        "cha": 1
+      },
+      "speed": {
+        "walk": 20,
+        "climb": 20
+      },
+      "immune": [],
+      "resist": [
+        "bludgeoning",
+        "piercing",
+        "slashing"
+      ],
+      "vulnerable": [],
+      "conditionImmune": [
+        "charmed",
+        "frightened",
+        "grappled",
+        "paralyzed",
+        "petrified",
+        "prone",
+        "restrained",
+        "stunned"
+      ],
+      "actions": [
+        {
+          "name": "Bites",
+          "sourceText": "Melee Weapon Attack: +3 to hit, reach 0 ft., one target in the swarm's space. Hit: 10 (4d4) piercing damage, or 5 (2d4) piercing damage if the swarm has half of its hit points or fewer.",
+          "attackBonus": 3
+        }
+      ],
+      "traits": [
+        {
+          "name": "Swarm",
+          "sourceText": "The swarm can occupy another creature's space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can't regain hit points or gain temporary hit points."
+        }
+      ],
+      "manual": "仅攻击控制空间内目标，半血及以下使用2d4，其他时使用4d4；群体不能恢复或获得临时HP，重叠与微小通道由主持人确认。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    },
+    {
+      "id": "dnd-swarm-of-rats",
+      "name": "鼠群",
+      "source": "SRD 5.1",
+      "sourcePages": [
+        390,
+        391
+      ],
+      "reference": "https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf",
+      "size": "medium",
+      "type": "swarm of Tiny beasts",
+      "hp": 24,
+      "ac": 10,
+      "abilities": {
+        "str": 9,
+        "dex": 11,
+        "con": 9,
+        "int": 2,
+        "wis": 10,
+        "cha": 3
+      },
+      "speed": {
+        "walk": 30
+      },
+      "immune": [],
+      "resist": [
+        "bludgeoning",
+        "piercing",
+        "slashing"
+      ],
+      "vulnerable": [],
+      "conditionImmune": [
+        "charmed",
+        "frightened",
+        "grappled",
+        "paralyzed",
+        "petrified",
+        "prone",
+        "restrained",
+        "stunned"
+      ],
+      "actions": [
+        {
+          "name": "Bites",
+          "sourceText": "Melee Weapon Attack: +2 to hit, reach 0 ft., one target in the swarm's space. Hit: 7 (2d6) piercing damage, or 3 (1d6) piercing damage if the swarm has half of its hit points or fewer.",
+          "attackBonus": 2
+        }
+      ],
+      "traits": [
+        {
+          "name": "Keen Smell",
+          "sourceText": "The swarm has advantage on Wisdom (Perception) checks that rely on smell."
+        },
+        {
+          "name": "Swarm",
+          "sourceText": "The swarm can occupy another creature's space and vice versa, and the swarm can move through any opening large enough for a Tiny rat. The swarm can't regain hit points or gain temporary hit points."
+        }
+      ],
+      "manual": "仅攻击控制空间内目标，半血及以下使用1d6，其他时使用2d6；群体不能恢复或获得临时HP，重叠与微小通道由主持人确认。",
+      "automation": "GM-manual-pending-mechanic-implementation"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source": "native-crypt-design.png",
+  "file": "native-crypt-floor.png",
+  "crop": "80,360,440,480",
+  "size": [
+    1024,
+    683
+  ],
+  "method": "Deterministic minimum-error overlap quilting; single full-map surface without repeating tile joins"
+}

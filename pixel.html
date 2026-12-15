@@ -5,7 +5,7 @@
 <script>
 // Only explicit development sessions use the standalone renderer.
 const params = new URLSearchParams(location.search);
-if (params.get('dev') !== '1' && window.self === window.top) {
+if (true) {
   const desktop = new URL('index.html', location.href);
   for (const key of ['system','room']) {
     if (params.get(key)) desktop.searchParams.set(key, params.get(key));

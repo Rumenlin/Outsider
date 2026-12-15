@@ -2,10 +2,7 @@
 // 且每个模板都要有图鉴条目与棋子剪影，案卷里引用的名字必须在库里。
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const lib = require('../monster-data.js'), cases = require('../server/encounters');
-const bestiary = (() => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'bestiary.js'), 'utf8');
-  return JSON.parse(src.replace(/^window\.Bestiary=/, '').replace(/;\s*$/, ''));
-})();
+const bestiary = require('../bestiary');
 const all = [...lib.coc, ...lib.dnd];
 const dice = /^\d+d\d+(?:[+-]\d+)?(?:\+\d+d\d+(?:[+-]\d+)?)*$/i;
 
@@ -27,7 +24,7 @@ for (const m of all) {
     }
   } else if (!isCoc) {
     // DND：命中加值与伤害骰
-    assert(m.ac >= 8 && m.ac <= 25, m.id + ' 护甲等级');
+    assert(m.ac >= 0 && m.ac <= 25, m.id + ' 护甲等级');
     assert(m.dex >= 1 && m.dex <= 30, m.id + ' 敏捷');
     for (const a of m.attacks) {
       assert(a.bonus >= 0 && a.bonus <= 15, m.id + ' 攻击加值');

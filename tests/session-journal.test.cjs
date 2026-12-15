@@ -1,0 +1,7 @@
+const test=require('node:test'),a=require('node:assert/strict'),J=require('../src/shared/session-journal');
+test('桌面关键记录保留战斗起止与伤害，排除普通聊天及常规移动',()=>{
+ const s={messages:[{id:'chat',text:'你好'},{id:'start',text:'战斗开始 · 红龙 → 战士',data:{sessionBattle:'s'}},{id:'turn',text:'第 1 轮 · 战士 行动',data:{sessionBattle:'t'}},{id:'hurt',text:'战士受到5点伤害',data:{sessionBattle:'h'}}],logs:[{tag:'MOVE',text:'移动到C4'}]};
+ a.deepEqual(J.keyEntries(s).map(e=>e.id),['start','hurt']);a.equal(J.keyEntries(s)[0].tag,'COMBAT');
+});
+test('游戏记录包含已经存在的对话和自动战斗结果，并合并移动记录与重复聊天日志',()=>{const s={messages:[{id:'c',type:'chat',author:'艾琳',time:'10:00',text:'查看祭坛'},{id:'d',type:'chat',author:'战斗',time:'10:01',text:'红龙 · 火焰吐息 · HP 40 → 20',data:{dndEvent:'evt'}}],logs:[{time:'10:00',tag:'CHAT',text:'艾琳：查看祭坛'},{time:'10:02',tag:'MOVE',text:'艾琳移动到C4'}]};const rows=J.entries(s);a.equal(rows.length,3);a.equal(rows[1].tag,'COMBAT');a.equal(rows[2].tag,'MOVE');});
+test('检定申请、正式请求、骰点与裁定区分记录，不显示其他人的暗骰',()=>{const s={messages:[{id:'p',type:'chat',author:'玩家',time:'10:00',text:'申请攀爬',data:{narrative:{kind:'proposal'}}},{id:'q',type:'chat',author:'主持',time:'10:01',text:'DC15',data:{narrative:{kind:'request'}}},{id:'r',type:'rolldnd',time:'10:02',data:{skill:'力量',dnd:{total:18,verdict:'成功'},narrative:{kind:'roll'}}},{id:'secret',type:'rolldnd',time:'10:03',uid:'other',secret:true,data:{dnd:{total:20}}}],logs:[]};const rows=J.entries(s,'player');a.deepEqual(rows.map(r=>r.tag),['ACTION','CHECK','ROLL']);a(rows[2].text.includes('18'));});

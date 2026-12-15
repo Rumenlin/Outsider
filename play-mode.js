@@ -1,7 +1,7 @@
 (function(root){
- const modes={exploration:{label:'棋子探索',home:'map',automatic:true},narrative:{label:'地图叙事',home:'table',automatic:false}};
- function normalize(value){return value==='narrative'?'narrative':'exploration';}
- function get(state){return normalize(state.scriptWorld?.draft?.playMode||state.scriptBrief?.playMode||state.playMode);}
+ const modes={narrative:{label:'跑团桌面',home:'table',automatic:false}};
+ function normalize(value){return 'narrative';}
+ function get(state){return 'narrative';}
  function protectMap(state,previous,role,mode){return role!=='gm'&&normalize(mode)==='narrative'?previous:state;}
  function isFieldAction(action,role){return /^(object|bag|lamp|searchAt|story|ask|magic):/.test(action)||['door','search','track','listen','push','observe'].includes(action)||action==='portal'&&role!=='gm';}
  function rejectField(state,action,role){return get(state)==='narrative'&&isFieldAction(action,role);}

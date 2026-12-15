@@ -1,0 +1,9 @@
+const a=require('node:assert/strict'),S=require('../server/narrative-scenarios');
+const room={rev:0,state:{system:'dnd',chars:[],map:{combat:{on:false}},messages:[]},stage:{doors:[{sourceId:'original_secret_door',revealed:false,state:'closed'}]},narrative:{id:'source',system:'dnd',source:{kind:'test'},current:0,scenes:[{id:'one',name:'走廊',src:'one',connections:[1],transitions:[{id:'secret-upstairs',to:1,secret:true,requiredDoorSources:['original_secret_door']}]},{id:'two',name:'阁楼',src:'two',connections:[0]}],npcs:[],journal:{status:'open',clues:[],items:[],events:[],minutes:0}}};
+const b={action:'transitionReveal',target:'secret-upstairs',confirmed:true,operationId:'secret_discovery_001',revision:0};
+a.deepEqual(S.publicView(room.narrative).scenes[0].connections,[]);a.throws(()=>S.transact(room,b,{role:'player'}));a.throws(()=>S.transact(room,{...b,confirmed:false},{role:'gm'}));a.throws(()=>S.transact(room,b,{role:'gm'}));
+a.throws(()=>S.transact(room,{...b,expectedScene:1},{role:'gm'}),/场景已更换/);a.throws(()=>S.transact(room,{...b,sceneEpoch:'stale'},{role:'gm'}),/场景已更换/);
+room.stage.doors[0].revealed=true;room.stage.doors[0].state='open';const out=S.transact(room,b,{role:'gm',uid:'gm'});room.narrative=out.scenario;room.state=out.state;room.rev++;
+a.deepEqual(S.publicView(room.narrative).scenes[0].connections,[1]);a.equal(room.state.messages.length,1);a(S.transact(room,b,{role:'gm'}).duplicate);a.throws(()=>S.transact(room,{...b,operationId:'secret_discovery_002',revision:1},{role:'gm'}));
+const D=require('../src/narrative/stage-doors');a.equal(D.clean({id:'original_secret_door',x:1,y:1,material:'wood',state:'closed',secret:true},'import_door_0',{feetAcross:40,feetDown:65}).sourceId,'original_secret_door');
+console.log('Secret routes stay hidden until the GM confirms the matching original door; discovery is role-checked, state-checked and idempotent.');

@@ -4,6 +4,21 @@
    · COC 7e 的 SIZ 属性（人类 40–90 为中型；SIZ 320 的修格斯为巨型）
    未列出的条目一律按 medium 处理。 */
 window.TOKEN_SIZE = {
+  'dnd-young-red-dragon': 'large',
+  'dnd-young-blue-dragon': 'large',
+  'dnd-young-green-dragon': 'large',
+  'dnd-young-black-dragon': 'large',
+  'dnd-young-white-dragon': 'large',
+  'dnd-adult-red-dragon': 'huge',
+  'dnd-wyvern': 'large',
+  'dnd-griffon': 'large',
+  'dnd-owlbear': 'large',
+  'dnd-minotaur': 'large',
+  'dnd-chimera': 'large',
+  'dnd-hydra': 'huge',
+
+
+
   /* —— D&D 5e SRD —— */
   'dnd-wisp': 'tiny',          // Will-o'-Wisp: Tiny
   'dnd-giant-rat': 'small',    // Giant Rat: Small

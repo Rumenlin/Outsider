@@ -20,6 +20,9 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const roomService = require('./room-service');
+const DndCombat=require('../src/dnd/combat-engine');
+const DndTerrain=require('../src/dnd/terrain');
+const SessionBattle=require('../src/shared/session-battle');
 const storyEngine=require('./story-engine');
 const director=require('./world-director'),proposals=new WeakMap(),writing=new WeakSet();
 const PORT = Number(process.env.PORT) || 8787;
@@ -57,7 +60,7 @@ function flushState() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const out = {};
-    for (const [k, v] of Object.entries(rooms)) out[k] = { inventory:v.inventory||null, stage:v.stage||null, narrative:v.narrative||null, teamApi:v.teamApi||null, state: v.state, rev: v.rev, updated: v.updated, members:v.members || [], system:v.system || v.state?.system || 'coc', scenes:v.scenes || {},story:v.story || {},setup:v.setup||null,single:!!v.single,playerLimit:v.playerLimit||23 };
+    for (const [k, v] of Object.entries(rooms)) out[k] = { slotBook:v.slotBook||[],freeBattle:v.freeBattle||null,dndCombat:v.dndCombat||null, inventory:v.inventory||null, stage:v.stage||null, narrative:v.narrative||null, teamApi:v.teamApi||null, state: v.state, rev: v.rev, updated: v.updated, members:v.members || [], system:v.system || v.state?.system || 'coc', scenes:v.scenes || {},story:v.story || {},setup:v.setup||null,single:!!v.single,playerLimit:v.playerLimit||23 };
     const tmp = STATE_FILE + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(out), 'utf8');
     fs.renameSync(tmp, STATE_FILE);       // 原子落盘，避免写一半断电留下坏 JSON
@@ -85,6 +88,8 @@ function sanitizeChar(c) {
     name,
     ownerUid:clip(c.ownerUid,LIMIT.id),
     role: clip(c.role, 40),
+    gender:c.gender==='female'?'female':'male',
+    size:['tiny','small','medium','large','huge','gargantuan'].includes(c.size)?c.size:'medium',
     system: c.system === 'dnd' ? 'dnd' : 'coc',
     color: /^#[0-9a-f]{3,8}$/i.test(c.color) ? c.color : '#3a2e3f',
     notes: clip(c.notes, 4000),
@@ -95,11 +100,13 @@ function sanitizeChar(c) {
     'age', 'luck', 'hd', 'acBonus', 'init'];
   for (const k of NUM) if (c[k] !== undefined) out[k] = num(c[k], 0, -99, 9999);
   // 车卡相关字段：职业 / 护甲 / 持盾（不带上就会在联机同步时被清空）
+  if(c.system==='dnd'&&Array.isArray(c.abilityIds))out.abilityIds=[...new Set(c.abilityIds.filter(id=>typeof id==='string'&&id.length<=160))].slice(0,512);
   if (c.class) out.class = clip(c.class, 20);
   if (c.armor) out.armor = clip(c.armor, 20);
   if (c.occ) out.occ = clip(c.occ, 20);
   if (c.shield) out.shield = true;
   if(c.majorWound)out.majorWound=true;
+  if(c.system==='dnd')for(const key of ['speed','darkvision','blindsight'])if(c[key]!=null)out[key]=num(c[key],0,0,300);
   if(c.temporaryInsanityHours)out.temporaryInsanityHours=num(c.temporaryInsanityHours,0,0,10);
   if(Array.isArray(c.saveProfs))out.saveProfs=c.saveProfs.filter(k=>['str','dex','con','int','wis','cha'].includes(k));
   if(c.deathSaves)out.deathSaves={successes:num(c.deathSaves.successes,0,0,3),failures:num(c.deathSaves.failures,0,0,3),stable:!!c.deathSaves.stable,dead:!!c.deathSaves.dead};
@@ -175,7 +182,7 @@ function sanitizeMap(m) {
         y: num(t.y, 0, 0, out.size - 1),
         kind: t.kind === 'npc' ? 'npc' : 'pc',
         name: clip(t.name, 24),
-        templateId:clip(t.templateId,80),presented:t.presented===true,
+        templateId:clip(t.templateId,80),presented:t.presented===true,size:['tiny','small','medium','large','huge','gargantuan'].includes(t.size)?t.size:'medium',
         label: clip(t.label, 2) || '●',
         color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#7a4a8a',
         cid: clip(t.cid, LIMIT.id),
@@ -197,6 +204,7 @@ function sanitizeMap(m) {
     fit: bg.fit === 'contain' ? 'contain' : 'cover',
     dim: Math.max(0, Math.min(0.85, Number(bg.dim) || 0))
   };
+  out.terrain=DndTerrain.sanitize(m?.terrain,out.size);
   // 探索迷雾：已揭示的格子（开关 + 格子集合 + 重新罩住的时间戳）
   const fog = (m && m.fog && typeof m.fog === 'object') ? m.fog : {};
   out.fog = { on: !!fog.on, cells: {}, resetAt: num(fog.resetAt, 0, 0, 1e15) };
@@ -274,6 +282,7 @@ function mergeMap(prev, next) {
 
   // 底图是整张图，按地图最后改动时间取较新的一份
   out.bg = (next.at >= prev.at ? next.bg : prev.bg) || { src: '', fit: 'cover', dim: 0 };
+  out.terrain=(next.at>=prev.at?next.terrain:prev.terrain)||null;
 
   // 迷雾：平时是"单调累积"求并集；但 GM 点“重罩”会带一个更晚的 resetAt，
   // 这时旧记录必须整体作废，否则并集会把刚罩上的雾又全部揭开
@@ -486,6 +495,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(302, { Location: 'home.html' });
     return res.end();
   }
+  if(['/api/scenes','/api/map-generate','/api/dnd-terrain','/api/dnd-monster-action'].includes(urlPath))return bgFail(res,410,'实时地图探索已废除，请使用跑团桌面描述行动与布置场景');
 
   // 上传地图底图（JSON + base64），落盘到 server/data/bg，房间状态里只存短链接
   if(req.method==='POST' && ['/api/gm-generate','/api/map-generate','/api/map-bg'].includes(urlPath)){
@@ -493,18 +503,102 @@ const server = http.createServer((req, res) => {
     if(roomId){const member=roomService.findMember(rooms[roomId],req.headers['x-room-token']);if(!member || member.role!=='gm')return bgFail(res,403,'只有房间 GM 能执行该操作');}
     else if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))return bgFail(res,403,'请加入房间并使用 GM 身份');
   }
+  if(urlPath==='/api/dnd-terrain'&&req.method==='POST'){
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可以编辑地形');let raw='';req.on('data',chunk=>{raw+=chunk;if(raw.length>8000000&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{if(!room.state)throw Error('房间尚未同步');if(require('../narrative-flow').open(room.state.messages))throw Error('请先结算当前检定');const b=JSON.parse(raw),out=DndTerrain.act(room.state,b,member.role,t=>DndCombat.footprint(t));if(!out.duplicate){if(b.action==='generate'){fs.mkdirSync(DATA_DIR,{recursive:true});fs.writeFileSync(path.join(DATA_DIR,'terrain-backup-'+String(id).replace(/[^\w-]/g,'')+'.json'),JSON.stringify(room.state));}room.state=out.state;if(room.dndCombat)room.dndCombat.revision++;room.rev=(room.rev||0)+1;room.updated=Date.now();persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({state:stateFor({_room:id,_uid:member.uid,_role:member.role},room.state),duplicate:!!out.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
+  }
+  if(urlPath==='/api/dnd-monster-action'&&req.method==='POST'){
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);
+    if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可决定怪物行动');
+    let raw='';req.on('data',chunk=>{raw+=chunk;if(raw.length>24000&&!res.writableEnded)bgFail(res,413,'请求过长')});
+    req.on('end',()=>{if(res.writableEnded)return;try{
+      if(!room.state)throw Error('房间尚未同步');
+      if(room.narrative?.journal?.battle)throw Error('请先结束文字模式的手动战斗');
+      if(require('../narrative-flow').open(room.state.messages))throw Error('请先结算当前检定');
+      const body=JSON.parse(raw),geometry=require('../exploration').doorMap(field.meta(room.state.map),room.story?.doors,room.state.map);
+      const result=DndCombat.act(room.state,room.dndCombat,body,member.role,n=>crypto.randomInt(1,n+1),geometry);
+      if(!result.duplicate){
+        room.state=result.state;room.dndCombat=result.ledger;
+        room.state.messages.push({id:'dnd_'+body.operationId,type:'chat',author:'战斗',role:'gm',uid:member.uid,text:DndCombat.describe(room.state,result.event),data:{dndEvent:result.event.id},ts:Date.now(),time:new Date().toLocaleTimeString('zh-CN')});
+        room.state.messages=room.state.messages.slice(-LIMIT.messages);room.rev=(room.rev||0)+1;room.updated=Date.now();persist();
+        broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));
+      }
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({ok:true,duplicate:!!result.duplicate,state:stateFor({_room:id,_uid:member.uid,_role:member.role},room.state)}));
+    }catch(error){bgFail(res,400,error.message)}});return;
+  }
+  if(urlPath==='/api/dnd-slots'&&req.method==='POST'){
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);
+    if(!member)return bgFail(res,403,'请先加入房间');
+    let raw='';
+    req.on('data',data=>{if(res.writableEnded)return;raw+=data;if(raw.length>2048)bgFail(res,413,'请求过长');});
+    req.on('end',()=>{
+      if(res.writableEnded)return;
+      try{
+        const slots=require('../src/dnd/spell-slots'),body=JSON.parse(raw);
+        if(!room.state||!body||typeof body.cid!=='string')throw Error('请选择角色');
+        const busy=room.narrative?.journal?.battle||room.freeBattle?.journal?.battle||room.state.sessionBattle?.journal?.battle||require('../narrative-flow').open(room.state.messages);
+        const result=slots.change(room.slotBook||=[],{...room.state,narrativeStage:room.stage},body,member,busy);
+        if(!result.duplicate){
+          room.rev=(room.rev||0)+1;persist();
+          broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));
+        }
+        res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
+        res.end(JSON.stringify({...result,slotBook:slots.view(room.slotBook,room.state.chars,member),rev:room.rev}));
+      }catch(e){bgFail(res,e.code==='DENIED'?403:400,e.message);}
+    });
+    return;
+  }
   if(urlPath==='/api/gm-inventory'&&req.method==='POST'){
-    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可管理背包');let raw='';req.on('data',v=>{raw+=v;if(raw.length>6000&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const b=JSON.parse(raw);if(require('../narrative-flow').open(room.state.messages))throw Error('请先结算当前检定再发放物品');if(b.sceneSrc!==room.state.map.bg?.src)throw Error('场景已变化，请重新确认');if(b.action==='use'&&room.state.map.combat?.on)throw Error('战斗中请先由主持按行动顺序处理用药，本快捷入口用于战斗外');const out=require('../src/narrative/gm-inventory').act(room.inventory,b,room.state.chars,room.system,member.role,sides=>crypto.randomInt(1,sides+1));if(!out.duplicate){room.inventory=out.inventory;if(out.chars)room.state.chars=out.chars;room.state.messages.push({id:'item_'+b.operationId,type:'chat',role:'gm',uid:member.uid,author:'主持·物品记录',text:out.text,ts:Date.now(),time:new Date().toLocaleTimeString('zh-CN'),secret:false});room.state.messages=room.state.messages.slice(-500);room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:!!out.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可管理背包');let raw='';req.on('data',v=>{raw+=v;if(raw.length>6000&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const b=JSON.parse(raw);if(require('../narrative-flow').open(room.state.messages))throw Error('请先结算当前检定再发放物品');if(b.sceneSrc!==room.state.map.bg?.src)throw Error('场景已变化，请重新确认');if(b.action==='use'&&(room.state.map.combat?.on||room.freeBattle?.journal?.battle||room.narrative?.journal?.battle))throw Error('战斗中请先由主持按行动顺序处理用药，本快捷入口用于战斗外');const out=require('../src/narrative/gm-inventory').act(room.inventory,b,room.state.chars,room.system,member.role,sides=>crypto.randomInt(1,sides+1));if(!out.duplicate){room.inventory=out.inventory;if(out.chars)room.state.chars=out.chars;room.state.messages.push({id:'item_'+b.operationId,type:'chat',role:'gm',uid:member.uid,author:'主持·物品记录',text:out.text,ts:Date.now(),time:new Date().toLocaleTimeString('zh-CN'),secret:false});room.state.messages=room.state.messages.slice(-500);room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:!!out.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
   }
   if(urlPath==='/api/narrative-stage'&&req.method==='POST'){
-    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可布置场景');let raw='';req.on('data',v=>{raw+=v;if(raw.length>4096&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{if(room.state?.playMode!=='narrative')throw Error('请使用文字叙述模式');const model=require('../src/narrative/stage-model'),b=JSON.parse(raw);const previous=room.stage?.sceneSrc===room.state.map.bg?.src?room.stage:{...model.base(room.state.map.bg?.src),layouts:room.stage?.layouts||[]};if(b.sceneSrc!==room.state.map.bg?.src)throw Error('地点已切换，请重新布置');const out=model.act(previous,b,require('../src/narrative/stage-catalog'),member.role);if(!out.duplicate){room.stage={...out.stage,sceneSrc:room.state.map.bg?.src};room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));}catch(e){bgFail(res,400,e.message)}});return;
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);
+    if(!member)return bgFail(res,403,'请先加入房间');
+    let raw='';req.on('data',v=>{raw+=v;if(raw.length>8000000&&!res.writableEnded)bgFail(res,413,'请求过长')});
+    req.on('end',()=>{if(res.writableEnded)return;try{
+      if(!room.state)throw Error('房间尚未同步');
+      const model=require('../src/narrative/stage-model'),routing=require('../src/narrative/stage-routing'),b=JSON.parse(raw),src=room.state.map.bg?.src;
+      const previous=room.stage?.sceneSrc===src?room.stage:{...model.fromBoard(room.state.map,room.state.chars),layouts:room.stage?.layouts||[]};
+      if(previous.epoch&&b.sceneEpoch!==previous.epoch)throw Error('场景已更换，请重新确认');previous.system=room.state.system;if(b.abilityId)require('../src/dnd/ability-reference').authorize(room.state,previous,b);
+      if(b.sceneSrc!==src||b.stageSrc!=null&&b.stageSrc!==previous.src)throw Error('地点已切换，请重新确认');
+      const owned=room.state.chars.filter(c=>c.ownerUid===member.uid).map(c=>c.id);
+      const scenarioBattle=room.narrative?.journal?.battle;
+      const battle=scenarioBattle?{revision:room.rev,battleId:room.narrative.battleId,journal:room.narrative.journal,battleStats:room.narrative.battleStats,receipts:room.narrative.receipts||[]}:room.freeBattle;
+      if(['map','layoutLoad','sceneImport','construct','scale','scaleMeters','terrainTemplate'].includes(b.action)&&(battle?.journal?.battle||require('../narrative-flow').open(room.state.messages)))throw Error('请先完成当前检定或战斗再修改场景');
+      if(['hazardTrigger','hazardDisarm'].includes(b.action)&&require('../narrative-flow').open(room.state.messages))throw Error('请先完成当前检定并确认后果');
+      let movedBattle=battle,movePath,resolved;const hazards=require('../src/narrative/stage-hazards');if(b.action==='moveRequest')throw Error('请通过移动操作请求路径');if(b.action==='combat'){if(member.role!=='gm')throw Error('只有主持人可决定怪物动作');if(require('../narrative-flow').open(room.state.messages))throw Error('请先完成检定');resolved=require('../src/narrative/stage-combat').act(room.state,previous,b,battle,n=>crypto.randomInt(1,n+1));movedBattle=resolved.book;}if(b.action==='hazardResolve'){if(member.role!=='gm')throw Error('只有主持人可以确认陷阱结算');resolved=hazards.resolve(room.state,previous,b,battle,n=>crypto.randomInt(1,n+1));movedBattle=resolved.book;}
+      if(b.action==='token'&&b.cid){const c=room.state.chars.find(c=>c.id===b.cid&&(!c.system||c.system===room.state.system));if(!c||member.role!=='gm'&&c.ownerUid!==member.uid)throw Error('只能放置自己的角色');Object.assign(b,model.characterToken(c,room.state.system));if(!previous.receipts.includes(b.operationId)){if(member.role!=='gm'&&battle?.journal?.battle)throw Error('战斗已开始，请主持人安排入场');if(previous.elements.some(e=>e.cid===c.id))throw Error('角色已有棋子，请选择现有棋子移动');Object.assign(b,model.characterToken(c,room.state.system));const position=routing.placement(previous,{...b,id:b.operationId,visible:true},room.state);Object.assign(b,position);}}
+      const actor=previous.elements.find(e=>e.id===b.target);
+      if(b.action==='move'&&actor?.modelKey&&!previous.receipts.includes(b.operationId)){
+        if(require('../narrative-flow').open(room.state.messages.filter(m=>!m.data?.narrative?.cid||m.data.narrative.cid===actor.cid)))throw Error('请先完成当前棋子的检定并确认后果再移动');if(previous.hazards?.some(h=>h.awaitingActor===actor.id))throw Error('请先结算已经确认触发的场景事件');
+        if(member.role!=='gm'&&!owned.includes(actor.cid))throw Error('只能移动自己的棋子');
+        if(b.battleRevision!=null&&b.battleRevision!==(battle?.revision||0))throw Error('回合已更新，请重新确认');
+        const route=routing.route(previous,actor.id,{x:b.x,y:b.y},room.state);
+        let skip;if(b.confirmedHazard){const pending=previous.pendingMoves?.[actor.id];if(member.role!=='gm'||!pending||pending.hazardId!==b.confirmedHazard||pending.from.x!==actor.x||pending.from.y!==actor.y)throw Error('途中事件或棋子位置已变化');skip=b.confirmedHazard;}else if(previous.pendingMoves?.[actor.id])throw Error('请主持人先确认途中事件');
+        const hit=hazards.intercept(previous,actor,route,skip);if(hit){b.pending={hazardId:hit.hazardId,point:hit.point,from:{x:actor.x,y:actor.y},to:route.to,requestedBy:member.uid};b.action='moveRequest';}
+        if(b.expectedCost!=null&&b.expectedCost!==route.cost)throw Error('路线消耗已变化，请重新确认');
+        const checked=SessionBattle.move(room.state,battle,actor,actor,route.to,b.operationId,previous.feetAcross||100,route.cost);if(b.action==='move'){movedBattle=checked;movePath=route.path;b.x=route.to.x;b.y=route.to.y;}
+      }
+      const out=resolved?{stage:resolved.stage,duplicate:resolved.duplicate}:model.act(previous,b,require('../src/narrative/stage-catalog'),member.role,owned,{...room.state,sessionBattle:battle});if(out.book)movedBattle=out.book;if(b.triggerConfirmed&&b.action==='move'){const h=out.stage.hazards?.find(h=>h.id===b.confirmedHazard);if(h)h.awaitingActor=actor.id;}
+      if(!out.duplicate){
+        if(resolved){require('../src/dnd/spell-slots').damage(room.slotBook,room.state,resolved.state,out.stage);room.state=resolved.state;room.inventory||=require('../src/narrative/gm-inventory').base();room.inventory.revision++;}
+        if(['map','layoutLoad','sceneImport','construct'].includes(b.action)){room.state.map.bg={src:out.stage.src,fit:'contain',dim:0};room.state.sceneName=out.stage.sceneName||require('../src/narrative/stage-catalog').find(m=>m.src===out.stage.src)?.name||'自由场景';}
+        const h=out.stage.hazards?.find(h=>h.id===b.target);if(h?.revealed&&['hazardReveal','hazardTrigger','hazardDisarm'].includes(b.action)){room.state.messages.push({id:'hazard_'+b.operationId,type:'chat',role:'gm',author:'场景记录',text:(b.action==='hazardReveal'?'主持人公开：':b.action==='hazardTrigger'?'主持人确认触发：':'主持人确认解除：')+h.name+'。'+(b.action==='hazardTrigger'?'检定与实际后果按规则另行结算。':''),data:{sceneEvent:true},ts:Date.now(),time:new Date().toLocaleTimeString('zh-CN')});}room.stage={...out.stage,sceneSrc:room.state.map.bg?.src};
+        if(movePath){room.stage.motion={id:b.operationId,target:actor.id,path:movePath,at:Date.now()};const moved=room.stage.elements.find(e=>e.id===actor.id);if(moved)moved.facing=require('../src/narrative/stage-motion').facing(require('../src/narrative/stage-motion').plan(movePath,require('../src/narrative/stage-routing').grid(room.stage).stepX,require('../src/narrative/stage-routing').grid(room.stage).aspect),1);}
+        if(scenarioBattle&&movedBattle){room.narrative.journal=movedBattle.journal;room.narrative.battleStats=movedBattle.battleStats;}else room.freeBattle=movedBattle;
+        room.rev=(room.rev||0)+1;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));
+      }
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({ok:true,duplicate:!!out.duplicate,paused:b.action==='moveRequest',state:stateFor({_room:id,_uid:member.uid,_role:member.role},room.state)}));
+    }catch(e){bgFail(res,e.code==='STAGE_FORBIDDEN'?403:400,e.message)}});return;
   }
-  if(urlPath==='/api/narrative-catalog'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify(require('./narrative-scenarios').catalog.map(({id,system,title,hook,minutes,players})=>({id,system,title,hook,minutes,players}))));}
+  if(urlPath==='/api/session-battle'&&req.method==='POST'){
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member)return bgFail(res,403,'请先加入房间');let raw='';req.on('data',v=>{raw+=v;if(raw.length>16000&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{if(!room.state||room.narrative)throw Error('自由桌面的战斗入口不可用于短团');const b=JSON.parse(raw),out=SessionBattle.act({...room.state,narrativeStage:room.stage},room.freeBattle,b,member);if(!out.duplicate){if(b.action==='battleDamage')require('../src/dnd/spell-slots').damage(room.slotBook,room.state,out.state,out.state.narrativeStage);room.state=out.state;if(out.state.narrativeStage)room.stage=out.state.narrativeStage;room.freeBattle=out.book;if(b.action==='battleDamage'){room.inventory||=require('../src/narrative/gm-inventory').base();room.inventory.revision++;}room.rev=(room.rev||0)+1;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:!!out.duplicate,state:stateFor({_room:id,_uid:member.uid,_role:member.role},room.state)}));}catch(e){bgFail(res,400,e.message)}});return;
+  }
+  if(urlPath==='/api/narrative-catalog'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify(require('./narrative-scenarios').allCatalog().map(({id,system,title,hook,minutes,players})=>({id,system,title,hook,minutes,players}))));}
   if(urlPath==='/api/narrative-action'&&req.method==='POST'){
-    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm'&&!room.narrative?.journal?.battle?.pending)return bgFail(res,403,'只有主持人可确认调查结果');let raw='';req.on('data',v=>{raw+=v;if(raw.length>16384&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const result=require('./narrative-scenarios').transact(room,JSON.parse(raw),member);if(!result.duplicate){room.narrative=result.scenario;room.state=result.state;if(result.inventory)room.inventory=result.inventory;if(room.narrative.journal.status==='finished'&&room.story?.aiHost)room.story.aiHost.enabled=false;room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:!!result.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm'&&!room.narrative?.journal?.battle)return bgFail(res,403,'只有主持人可确认调查结果');let raw='';req.on('data',v=>{raw+=v;if(raw.length>16384&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const request=JSON.parse(raw),result=require('./narrative-scenarios').transact(room,request,member);if(!result.duplicate){if(request.action==='battleDamage')require('../src/dnd/spell-slots').damage(room.slotBook,room.state,result.state,result.stage||room.stage);room.narrative=result.scenario;room.state=result.state;if(result.stage)room.stage=result.stage;if(result.inventory)room.inventory=result.inventory;if(room.narrative.journal.status==='finished'&&room.story?.aiHost)room.story.aiHost.enabled=false;room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:!!result.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
   }
   if(urlPath==='/api/narrative-scene'&&req.method==='POST'){
-    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可切换场景');let raw='';req.on('data',v=>{raw+=v;if(raw.length>2048&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const b=JSON.parse(raw),s=room.narrative;if(s?.journal?.status==='finished')throw Error('本团已结束');if(!s||s.journal?.battle||room.state.map.combat?.on||require('../narrative-flow').open(room.state.messages))throw Error('请先完成当前检定或战斗');if(b.revision!==room.rev)throw Error('场景已经更新，请刷新后重试');const target=s.scenes[b.index];if(!target||!s.scenes[s.current].connections.includes(b.index))throw Error('请选择相邻场景');s.current=b.index;room.state.sceneName=target.name;room.state.map.bg={src:target.src,fit:'contain',dim:0};room.rev++;persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));}catch(e){bgFail(res,400,e.message)}});return;
+    const id=req.headers['x-room-id'],room=rooms[id],member=roomService.findMember(room,req.headers['x-room-token']);if(!member||member.role!=='gm')return bgFail(res,403,'只有主持人可切换场景');let raw='';req.on('data',v=>{raw+=v;if(raw.length>2048&&!res.writableEnded)bgFail(res,413,'请求过长')});req.on('end',()=>{if(res.writableEnded)return;try{const result=require('./narrative-scenarios').changeScene(room,JSON.parse(raw),member);if(!result.duplicate){persist();broadcast(id,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev}));}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,duplicate:result.duplicate}));}catch(e){bgFail(res,400,e.message)}});return;
   }
   if(urlPath==='/api/team-api') return require('./team-api').handle(req,res);
   if(req.method==='GET' && urlPath==='/api/server-info'){
@@ -528,12 +622,7 @@ const server = http.createServer((req, res) => {
     room.story||={};(room.story.mechanisms||={})[m.id]=plan;
     commitStory(id,{state:room.state,scenes:room.scenes||{},story:room.story});
   });
-  if(urlPath==='/api/ai-host'){
-    const room=rooms[req.headers['x-room-id']],member=roomService.findMember(room,req.headers['x-room-token']);if(!member)return bgFail(res,403,'请先加入房间');
-    const reply=()=>{const cfg=room.story?.aiHost||{};res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(member.role==='gm'?cfg:{enabled:!!cfg.enabled,hostMode:cfg.enabled?'ai':'human',lastError:cfg.lastError||''}));};
-    if(req.method==='GET')return reply();if(req.method!=='POST')return bgFail(res,405,'不支持的请求方式');if(member.role!=='gm')return bgFail(res,403,'只有房间主持人能配置AI主持');
-    let raw='';req.on('data',v=>{raw+=v;if(raw.length>2048&&!res.writableEnded)bgFail(res,413,'请求过长');});req.on('end',()=>{if(res.writableEnded)return;try{const b=JSON.parse(raw);if(b.enabled){if(!require('./gm-service').available(room.teamApi))throw Error('尚未配置AI主持服务');if(b.playMode==='narrative'&&room.state&&!room.story?.world)room.state.playMode='narrative';if(room.state?.system!=='coc'&&(room.story?.world?.draft?.playMode||room.state?.playMode)!=='narrative')throw Error('严格AI主持当前使用地图叙事模式');}room.story||={};const action=[...(room.state?.messages||[])].reverse().find(m=>(m.type==='chat'||m.type?.startsWith('roll'))&&m.role!=='gm'&&!m.secret);room.story.aiHost={...(room.story.aiHost||{}),enabled:b.enabled===true,allowEncounters:b.allowEncounters===true,allowTravel:b.allowTravel===true,lastHandled:action?.id||null,strictRules:true,handledIds:(room.state.messages||[]).filter(m=>m.role!=='gm').map(m=>m.id)};room.rev=(room.rev||0)+1;persist();reply();broadcast(req.headers['x-room-id'],ws=>({type:'ai-host-status',enabled:room.story.aiHost.enabled}));if(room.state)broadcast(req.headers['x-room-id'],ws=>({type:'state',state:stateFor(ws,room.state)}));}catch(e){bgFail(res,400,e.message||'主持配置格式错误');}});return;
-  }
+  if(urlPath==='/api/ai-host')return bgFail(res,410,'房间由真人主持');
   if(urlPath==='/api/scenes'){
     const room=rooms[req.headers['x-room-id']],member=roomService.findMember(room,req.headers['x-room-token']);
     if(!member)return bgFail(res,403,'请先加入房间');
@@ -564,7 +653,7 @@ const server = http.createServer((req, res) => {
        if(body.difficulty&&!['normal','hard','extreme'].includes(body.difficulty))throw Error('游戏难度无效');
        const world=await director.propose(seed,body.theme,(instructions,input)=>require('./gm-service').structured(instructions,input,room.teamApi));
        if(body.playMode&&!['exploration','narrative'].includes(body.playMode))throw Error('游玩模式无效');
-       world.draft.hostMode=body.hostMode==='ai'?'ai':'human';
+       world.draft.hostMode='human';
        world.draft.playMode=body.playMode||'exploration';
        world.draft.difficulty=body.difficulty||'normal';
        if(reset!==room.state.resetAt||room.story?.world)throw Error('房间已经变化');
@@ -575,18 +664,18 @@ const server = http.createServer((req, res) => {
      }else{
       const p=proposals.get(room);
       if(!p||p.ticket!==body.ticket||p.uid!==member.uid||p.seed!==seed||p.reset!==room.state.resetAt)throw Error('预览已过期，请重新生成');
-      if(body.host===true&&!require('./gm-service').available(room.teamApi))throw Error('尚未配置AI主持服务');
-      const draft={...p.world.draft,hostMode:body.host===true?'ai':'human'};
+
+      const draft={...p.world.draft,hostMode:'human'};
       
       const result=field.script(room,draft,0);
       result.story.world=structuredClone({...p.world,draft});
-      if(body.host===true)result.story.aiHost={enabled:true,strictRules:true,handledIds:(room.state.messages||[]).filter(m=>m.role!=='gm').map(m=>m.id),allowEncounters:false,allowTravel:false,lastHandled:[...(room.state.messages||[])].reverse().find(m=>m.role!=='gm'&&!m.secret)?.id||null};
-      if(result.story.aiHost?.enabled){
-       const opening={id:'opening_'+p.ticket,role:'gm',uid:'ai-host',author:'AI 守密人',type:'chat',text:'【18:00】'+p.world.lead,ts:Date.now(),time:new Date().toLocaleTimeString('zh-CN')};
-       result.state={...result.state,messages:[...(room.state.messages||[]),opening].slice(-500)};
-      }
+
+
+
+
+
       commitStory(id,director.place(result));proposals.delete(room);
-      if(body.host===true)broadcast(id,()=>({type:'ai-host-status',enabled:true}));
+
       reply={state:stateFor({_room:id,_uid:member.uid,_role:member.role},room.state)};
      }
      res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(reply));
@@ -650,19 +739,11 @@ const server = http.createServer((req, res) => {
       Object.assign(room.story,{caseTitle:body.title,npcSeed:seed,evidence:events});room.rev=(room.rev||0)+1;persist();
       res.writeHead(200,{'Content-Type':'application/json'});return res.end('{}');
     }
-    if(body.action==='portal-settings'){room.story||={};room.story.autoPortals=body.enabled===true;persist();res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({enabled:room.story.autoPortals}));}const result=(objectAction||['door','search','track','listen','push','observe'].includes(body.action)||body.action==='portal'&&member.role!=='gm')?field.act(room,member,body):body.action==='prepare'?storyEngine.prepare(room,body.assignments):body.action==='portal'?storyEngine.portalTravel(room,body.target,member,body.tokenId):storyEngine.travel(room,body.target);commitStory(req.headers['x-room-id'],result);if(!inquiry&&!String(body.action).startsWith('magic:')&&result.report.message&&member.role!=='gm')aiRoomHost.schedule(req.headers['x-room-id'],room);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({state:stateFor({_room:req.headers['x-room-id'],_uid:member.uid,_role:member.role},room.state),...result.report}));}catch(e){bgFail(res,400,e.message);}});return;
+    if(body.action==='portal-settings'){room.story||={};room.story.autoPortals=body.enabled===true;persist();res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({enabled:room.story.autoPortals}));}const result=(objectAction||['door','search','track','listen','push','observe'].includes(body.action)||body.action==='portal'&&member.role!=='gm')?field.act(room,member,body):body.action==='prepare'?storyEngine.prepare(room,body.assignments):body.action==='portal'?storyEngine.portalTravel(room,body.target,member,body.tokenId):storyEngine.travel(room,body.target);commitStory(req.headers['x-room-id'],result);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({state:stateFor({_room:req.headers['x-room-id'],_uid:member.uid,_role:member.role},room.state),...result.report}));}catch(e){bgFail(res,400,e.message);}});return;
   }
   if (['GET','POST'].includes(req.method) && urlPath === '/api/gm-generate'){
     const roomId=req.headers['x-room-id'],room=rooms[roomId],member=roomService.findMember(room,req.headers['x-room-token']);
-    let revision=room?.rev;
-    const hooks=room && member?.role==='gm'?{
-      context:()=>{revision=room.rev;return storyEngine.planning(room);},
-      apply:(plan,request)=>{
-        if(room.rev!==revision)return {rejected:['玩家状态已变化，请重新生成，未执行任何安排'],placed:[]};
-        try{const result=storyEngine.execute(room,plan,request);commitStory(roomId,result);return {...result.report,state:stateFor({_uid:member.uid,_role:'gm'},room.state)};}catch(e){return {rejected:[e.message],placed:[]};}
-      }
-    }:null;
-    return require('./gm-service')(req,res,hooks);
+    return bgFail(res,410,'请由真人主持场景');
   }
   if (req.method === 'POST' && urlPath === '/api/map-bg') return handleBgUpload(req, res);
   if (req.method === 'GET' && BG_RE.test(urlPath)) return serveBg(urlPath, res);
@@ -671,12 +752,14 @@ const server = http.createServer((req, res) => {
 
   const file = resolveStatic(urlPath);
   if (!file) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404 Not Found'); }
+  const sourcePrep=require('./source-prep-access'),relativeFile=path.relative(WEB_ROOT,file);
+  if(!sourcePrep.allowed(relativeFile,req.socket.remoteAddress,guest)){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});return res.end('404 Not Found');}
 
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404 Not Found'); }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': sourcePrep.privatePrep(relativeFile)?'no-store':'no-cache',
       'X-Content-Type-Options': 'nosniff'
     });
     res.end(data);
@@ -711,7 +794,7 @@ const field=require('./field');const RulesEngine=require('../rules-engine');
 function restoreBoard(st){
   const s=sanitizeState(st);
   if(s&&!s.map.bg.src&&!s.map.tokens.length&&!Object.keys(s.map.cells).length&&!s.map.at){
-    s.map.size=20;s.map.bg={src:'assets/maps/town-square.svg',fit:'contain',dim:.06};s.sceneName='暮港 · 小镇总图';
+    s.map.size=20;s.map.bg={src:'assets/maps/stage/blank.svg',fit:'contain',dim:0};s.sceneName='跑团桌面';
   }
   return s;
 }
@@ -719,21 +802,24 @@ function stateFor(ws, st) {
   const room=rooms[ws._room];
   if(st&&room&&ws._role!=='gm')st=field.view(room,ws._uid);
   if(!st)return st;
-  const messages=(st.messages || []).filter(m=>!m.secret || m.uid===ws._uid);
-  const logs=messages.map(m=>({time:m.time,tag:m.type==='chat'?'CHAT':'ROLL',text:m.author+'：'+(m.text || m.data?.skill || '投骰'),cls:m.type==='chat'?'':'roll'}));
+  let messages=(st.messages || []).filter(m=>!m.secret || m.uid===ws._uid);
   const sight=require('../exploration').doorMap(field.meta(st.map),room?.story?.doors,st.map);
   const narrativeMode=(room?.story?.world?.draft?.playMode||st.playMode)==='narrative';
   const map=narrativeMode?{...st.map,tokens:require('../play-mode').narrativeTokens(st.map.tokens,ws._role)}:ws._role!=='gm' && st.map?.fog?.on?{...st.map,tokens:st.map.tokens.filter(t=>t.kind!=='npc' || (st.map.fog.cells[t.x+','+t.y]&&(!sight?.doors?.length||st.map.tokens.some(pc=>pc.kind==='pc'&&RulesEngine.visibleCell(pc,t,sight)))))}:st.map;
+  if(ws._role!=='gm'&&room?.dndCombat){const ids=map.tokens.map(t=>t.id);messages=messages.map(m=>{if(!m.data?.dndEvent)return m;const event=room.dndCombat.events.find(e=>e.id===m.data.dndEvent),visible=event&&DndCombat.view({...room.dndCombat,lastEvent:event},ids,false).lastEvent;return {...m,text:visible?DndCombat.describe({...st,map},visible):'一项战斗行动已记录'};});}
+  const logs=messages.map(m=>({time:m.time,tag:m.type==='chat'?'CHAT':'ROLL',text:m.author+'：'+(m.text || m.data?.skill || '投骰'),cls:m.type==='chat'?'':'roll'}));
   const discoveries=Object.entries(room?.story?.findings||{}).filter(([k,v])=>v.found&&(k.startsWith('omen|')||ws._role==='gm'||st.chars.some(c=>c.id===v.owner&&c.ownerUid===ws._uid))).map(([k,v])=>({key:k,...v}));
   const inspected=Object.keys(room?.story?.findings||{}).filter(k=>k.includes('|object|'));
   const whereabouts=ws._role==='gm'&&room?room.members.filter(v=>v.role!=='gm').map(v=>v.nick+' · '+(field.meta(field.view(room,v.uid).map)?.name||'自定义地图')):[];
   const scriptBrief=require('../exploration').briefing(room?.story?.world,room?.story?.findings);
+  const battleBook=room?.narrative?.journal?.battle?{revision:room.rev,battleId:room.narrative.battleId,journal:room.narrative.journal,battleStats:room.narrative.battleStats}:room?.freeBattle;
+  st={...st,terrainRevision:map.terrain?.revision||0,sessionBattle:SessionBattle.view(battleBook,st,ws._uid,ws._role==='gm')};
   if(scriptBrief&&ws._role!=='gm'){
    scriptBrief.offDuty=scriptBrief.offDuty.filter(id=>id===sight?.id);
    const k=scriptBrief.keeperPosition;
    if(k&&(k.map!==sight?.id||map.fog?.on&&!map.fog.cells?.[k.x+','+k.y]))delete scriptBrief.keeperPosition;
   }
-  return {...st,hostInventory:require('../src/narrative/gm-inventory').view(room?.inventory,st.chars,ws._uid,ws._role==='gm'),narrativeStage:room?.stage?.sceneSrc===st.map.bg?.src?require('../src/narrative/stage-model').view(room.stage,ws._role==='gm'):{...require('../src/narrative/stage-model').base(st.map.bg?.src),layouts:ws._role==='gm'?room?.stage?.layouts||[]:undefined},narrativeScenario:require('./narrative-scenarios').publicView(room?.narrative),narrativeNotes:ws._role==='gm'?room?.narrative:undefined,singleSession:!!room?.single,playerCount:room?.playerLimit||23,sessionDifficulty:room?.setup?.difficulty||st.sessionDifficulty||'normal',hostMode:room?.story?.aiHost?.enabled?'ai':'human',hostError:room?.story?.aiHost?.lastError||'',handouts:require('./handouts').read(room?.story?.world,st.chars,ws._uid),roomRevision:room?.rev,roomKey:ws._room,scriptBrief,scriptWorld:ws._role==='gm'?room?.story?.world:undefined,doorStates:room?.story?.doors||{},npcSeed:room?.story?.npcSeed||room?.members?.[0]?.uid||'local',mechanisms:room?.story?.mechanisms||{},inspected,whereabouts,discoveries,takenLampKeys:Object.keys(room?.story?.findings||{}).filter(k=>/\|lamp\d+\|search$/.test(k)),map,messages,logs,isGM:ws._role==='gm',gmNotes:ws._role==='gm'?st.gmNotes:'',gmOutput:ws._role==='gm'?st.gmOutput:''};
+  return {...st,slotBook:require("../src/dnd/spell-slots").view(room?.slotBook,st.chars,{uid:ws._uid,role:ws._role}),dndCombat:DndCombat.view(room?.dndCombat,map.tokens.map(t=>t.id),ws._role==='gm',map.tokens.filter(t=>t.kind==='pc'&&st.chars.some(c=>c.id===t.cid&&c.ownerUid===ws._uid)).map(t=>t.id)),hostInventory:require('../src/narrative/gm-inventory').view(room?.inventory,st.chars,ws._uid,ws._role==='gm'),narrativeStage:require('../src/narrative/stage-model').view(room?.stage?.sceneSrc===st.map.bg?.src?room.stage:{...require('../src/narrative/stage-model').fromBoard(st.map,st.chars),layouts:room?.stage?.layouts||[]},ws._role==='gm'),narrativeScenario:require('./narrative-scenarios').publicView(room?.narrative),narrativeNotes:ws._role==='gm'?room?.narrative:undefined,singleSession:!!room?.single,playerCount:room?.playerLimit||23,sessionDifficulty:room?.setup?.difficulty||st.sessionDifficulty||'normal',hostMode:'human',hostError:'',handouts:require('./handouts').read(room?.story?.world,st.chars,ws._uid),roomRevision:room?.rev,roomKey:ws._room,scriptBrief,scriptWorld:ws._role==='gm'?room?.story?.world:undefined,doorStates:room?.story?.doors||{},npcSeed:room?.story?.npcSeed||room?.members?.[0]?.uid||'local',mechanisms:room?.story?.mechanisms||{},inspected,whereabouts,discoveries,takenLampKeys:Object.keys(room?.story?.findings||{}).filter(k=>/\|lamp\d+\|search$/.test(k)),map,messages,logs,isGM:ws._role==='gm',gmNotes:ws._role==='gm'?st.gmNotes:'',gmOutput:ws._role==='gm'?st.gmOutput:''};
 }
 function broadcast(room, builder, except) {
   const r = rooms[room];
@@ -749,7 +835,7 @@ function commitStory(roomId,result){
   const room=rooms[roomId];room.state=sanitizeState(result.state);room.scenes=result.scenes;room.story=result.story;room.rev=(room.rev || 0)+1;room.updated=Date.now();room.active=Date.now();persist();
   broadcast(roomId,ws=>({type:'state',state:stateFor(ws,room.state),rev:room.rev,members:roomService.publicMembers(room),peers:peersOf(roomId),fromUid:'story-engine'}));
 }
-const aiRoomHost=require('./ai-room-host')(commitStory);
+
 wss.on('connection', (ws, req) => {
   let urlObj;
   try { urlObj = new URL(req.url, 'http://x'); } catch (e) { urlObj = new URL('/ws', 'http://x'); }
@@ -783,7 +869,7 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'state') {
       let clean = sanitizeState(msg.state);
       if (!clean) return;
-      if(!r.state && ws._role!=='gm')r.state=sanitizeState({system:r.system,sceneName:'暮港 · 小镇总图',map:{size:20,bg:{src:'assets/maps/town-square.svg',fit:'contain',dim:.06}}});
+      if(!r.state && ws._role!=='gm')r.state=sanitizeState({system:r.system,sceneName:'跑团桌面',map:{size:20,bg:{src:'assets/maps/stage/blank.svg',fit:'contain',dim:0}}});
       const base=ws._role==='gm'?r.state:field.view(r,ws._uid);
       const previousMap=base?.map,previousSrc=previousMap?.bg?.src;
       clean.playMode=r.story?.world?.draft?.playMode||(require('../narrative-flow').open(base?.messages||[])?base?.playMode:ws._role==='gm'?clean.playMode:base?.playMode);
@@ -791,6 +877,10 @@ wss.on('connection', (ws, req) => {
       const previousPositions=new Map((previousMap?.tokens||[]).map(t=>[t.id,t]));
       if(ws._role!=='gm'&&previousSrc!==clean.map.bg?.src)clean.map=previousMap;
       clean=roomService.authorizeState(ws,{state:base,system:r.system,doors:r.story?.doors,aiHosting:!!r.story?.aiHost?.enabled},clean);
+      clean=DndCombat.protect(base,clean,r.dndCombat,msg.state?.dndCombat?.revision??-1);
+      clean.playMode='narrative';if(base?.map&&(clean.resetAt||0)===(base.resetAt||0))clean.map=structuredClone(base.map);clean.map.combat.on=false;r.dndCombat=null;
+      if(base?.map.terrain&&(msg.state?.terrainRevision??-1)!==base.map.terrain.revision)clean.map=structuredClone(base.map);
+      if(base?.map.bg?.src===clean.map.bg?.src)clean.map.terrain=base.map.terrain||null;else clean.map.terrain=null;
       clean.chars=require('../src/narrative/gm-inventory').protectVitals(clean.chars,base?.chars||[],msg.state?.hostInventory?.revision??-1,r.inventory?.revision||0);
       clean.map=require('../play-mode').protectMap(clean.map,previousMap,ws._role,r.story?.world?.draft?.playMode||base?.playMode);
       const senderUid = ws._uid;
@@ -808,7 +898,7 @@ wss.on('connection', (ws, req) => {
         return !origin||origin.x===t.x&&origin.y===t.y||!!RulesEngine.route(geometry,origin,t,previousMap.tokens.filter(v=>v.id!==t.id&&(previousMap.combat.on||r.story?.autoPortals===false||!geometry.portals.some(p=>p.x===t.x&&p.y===t.y&&v.x===p.x&&v.y===p.y))));
       });
       const next=mergeState(base,clean);
-      if(base&&next.resetAt!==base.resetAt){r.scenes={};r.narrative=null;r.inventory=null;r.stage=null;const seed=crypto.randomUUID();r.story={npcSeed:seed,evidence:field.evidence(seed)};}
+      if(base&&next.resetAt!==base.resetAt){r.scenes={};r.narrative=null;r.slotBook=[];r.inventory=null;r.stage=null;r.freeBattle=null;r.dndCombat=null;const seed=crypto.randomUUID();r.story={npcSeed:seed,evidence:field.evidence(seed)};}
       field.store(r,base,next);
       if(ws._role!=='gm'&&geometry&&r.story?.autoPortals!==false){
         for(const t of next.map.tokens){
@@ -828,7 +918,7 @@ wss.on('connection', (ws, req) => {
         type: 'state', state: stateFor(w, r.state), rev: r.rev, from: nick,
         fromUid: senderUid, at: r.updated, peers: peersOf(room), members:roomService.publicMembers(r)
       }));
-      if(ws._role!=='gm'||r.story?.aiHost?.enabled)aiRoomHost.schedule(room,r);
+
     } else if(msg.type==='map-ping'){
       const size=r.state?.map?.size || 20;
       if(!Number.isInteger(msg.x)||!Number.isInteger(msg.y)||msg.x<0||msg.y<0||msg.x>=size||msg.y>=size)return;
@@ -890,12 +980,14 @@ try {
   for (const [k, v] of Object.entries(saved)) {
     const st = v && v.state ? v.state : v;
     rooms[k] = {
-      inventory:v.inventory||null,stage:v.stage||null,narrative:v.narrative||null,teamApi:v.teamApi||null,setup:v.setup||null,single:!!v.single,playerLimit:v.playerLimit||23,state: restoreBoard(st), scenes:Object.fromEntries(Object.entries(v.scenes || {}).slice(0,24).map(([id,map])=>[id,sanitizeMap(map)])),story:v.story || {}, members:Array.isArray(v.members)?v.members:[], system:v.system || st?.system || 'coc',
+      dndCombat:null,slotBook:v.slotBook||[],inventory:v.inventory||null,freeBattle:v.freeBattle||null,stage:v.stage||null,narrative:v.narrative||null,teamApi:v.teamApi||null,setup:v.setup||null,single:!!v.single,playerLimit:v.playerLimit||23,state: restoreBoard(st), scenes:Object.fromEntries(Object.entries(v.scenes || {}).slice(0,24).map(([id,map])=>[id,sanitizeMap(map)])),story:{...v.story,aiHost:{enabled:false}}, members:Array.isArray(v.members)?v.members:[], system:v.system || st?.system || 'coc',
       rev: Number(v && v.rev) || 1,
       clients: new Set(),
       updated: Number(v && v.updated) || Date.now(),
       active: Number(v && v.updated) || Date.now()
     };
+    try{require('./narrative-scenarios').restoreShortBoard(rooms[k]);}
+    catch(error){console.warn('[state] preserved original board:',error.message);}
   }
   console.log('[state] loaded rooms:', Object.keys(rooms).join(', ') || '(none)');
 } catch (e) { console.log('[state] no saved state, starting fresh'); }

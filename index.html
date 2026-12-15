@@ -14,7 +14,9 @@
 })();
 </script>
 <link rel="stylesheet" href="styles/base.css"><link rel="stylesheet" href="styles/ui-layout.css">
-<link rel="stylesheet" href="styles/narrative-stage.css"></head>
+<link rel="stylesheet" href="styles/narrative-stage.css"><link rel="stylesheet" href="styles/dnd-combat.css">
+<link rel="stylesheet" href="styles/session-desktop.css">
+<link rel="stylesheet" href="styles/stage-builder.css"></head>
 <body>
 <div class="app">
 
@@ -39,7 +41,7 @@
       
       <button class="btn btn-ghost btn-drawer" id="btnDrawer" title="骰子与角色详情">🎲</button>
       
-<details class="ui-menu top-menu"><summary class="btn btn-ghost">更多</summary><div class="menu-content"><button class="btn" id="btnHostMode">主持方式</button><button class="btn roster-entry" id="btnRoster">角色</button><button class="btn btn-ghost" id="btnHome" title="返回世界选择首页">⌂ 首页</button><button class="btn btn-ghost" id="btnExport" title="导出 / 导入存档与日志">导出 / 导入</button><button class="btn btn-ghost" id="btnReset" title="重置数据">重置数据</button><a class="btn btn-ghost" href="rules-guide.html" target="_blank" rel="noopener">📖 规则速查</a><button class="btn btn-primary" id="btnHelp">使用手册</button></div></details>
+<details class="ui-menu top-menu"><summary class="btn btn-ghost">更多</summary><div class="menu-content"><button class="btn roster-entry" id="btnRoster">角色</button><button class="btn btn-ghost" id="btnHome" title="返回世界选择首页">⌂ 首页</button><button class="btn btn-ghost" id="btnExport" title="导出 / 导入存档与日志">导出 / 导入</button><button class="btn btn-ghost" id="btnReset" title="重置数据">重置数据</button><a class="btn btn-ghost" href="rules-guide.html" target="_blank" rel="noopener">📖 规则速查</a><button class="btn btn-primary" id="btnHelp">使用手册</button></div></details>
     </div>
   </header>
 
@@ -61,10 +63,10 @@
     <!-- 中栏：工作区 -->
     <section class="main-stage">
       <nav class="tabs">
-        <button class="tab active" data-tab="map">🗺️ 探索地图</button>
+        <button class="tab active" data-tab="map">跑团桌面</button>
         <button class="tab" data-tab="table">💬 聊天与记录</button>
         <button class="tab" data-tab="log">📜 完整日志</button>
-        <button class="tab" data-tab="gm" data-gm="1" style="display:none">👁️ 主持助手</button>
+        <button class="tab" data-tab="gm" data-gm="1" style="display:none">幕后笔记</button>
       </nav>
 
       <!-- 桌面 Tab -->
@@ -96,7 +98,7 @@
           </div></details>
           <div id="checkPreview" hidden><span aria-live="polite"></span><label><input type="checkbox" id="skipCheck">仅发文字</label></div>
           <div class="compose-input">
-            <input id="chatInput" placeholder="发言或补充细节，如「我检查桌底的血迹」" autocomplete="off">
+            <textarea id="chatInput" rows="2" aria-label="对话输入" placeholder="对话或描述行动；需要投骰时点击行动检定"></textarea>
             <button class="btn btn-primary" id="btnSend">发送 ↵</button>
           </div>
         </div>
@@ -159,30 +161,30 @@
       <!-- 主持助手 Tab -->
       <div class="tab-content" id="tab-gm">
         <div class="gm-panel">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
           <div class="gm-card">
-            <h3>🎭 AI 主持 · DeepSeek V3</h3><p class="muted" id="gmAIStatus" role="status">正在检查主持服务…</p>
-            <p class="muted">设定本幕基调，掷骰与事件会据此生成旁白。</p>
-            <label class="field">场景主题<input id="gmTheme" value="浓雾笼罩的废弃小镇" placeholder="如：暴雨中的废弃医院"></label>
-            <label class="field">氛围基调<select id="gmTone">
-              <option value="eerie">诡异 · 压抑</option>
-              <option value="horror">恐怖 · 绝望</option>
-              <option value="mystery">悬疑 · 克制</option>
-              <option value="action">紧张 · 动作</option>
-            </select></label>
-            <button class="btn btn-primary" id="btnGenScene">生成场景旁白</button>
-          </div>
-          <div class="gm-card">
-            <h3>🎲 随机事件</h3>
-            <p class="muted">卡壳时投一条事件推进剧情。</p>
-            <button class="btn btn-ghost" id="btnGenEvent">推进剧情 / 安排事件</button>
-            <label class="field"><input type="checkbox" id="autoGM"> 房间 AI 主持：服务器响应所有玩家行动（主持页面可关闭）</label><label class="field"><input type="checkbox" id="allowAIEncounters" checked> 允许 AI 在玩家行动后安排遭遇（使用怪物库，最多3只）</label><label class="field"><input type="checkbox" id="allowAITravel" checked> 允许 AI 根据玩家明确意图切换相连地点</label><button class="btn btn-ghost" id="btnGenClue">抽取线索</button>
-            <div class="gm-output" id="gmOutput">主持助手的输出会显示在这里，并可一键发送到聊天。</div>
-            <button class="btn btn-primary" id="btnSendGM">发送到聊天</button>
-          </div>
-          <div class="gm-card">
-            <h3>📒 主持人笔记</h3><button class="btn btn-ghost" id="btnGMPrep">主持准备 · 地点 / NPC / 线索</button>
+            <h3>幕后笔记 · 仅主持人可见</h3><button class="btn btn-ghost" id="btnGMPrep">整理地点、人物与线索</button>
             <textarea id="gmNotes" class="gm-notes" placeholder="记录线索、NPC、伏笔… 自动保存"></textarea>
-            <span class="muted">自动保存在本地</span>
+            <span class="muted">自动保存；联网时不会向玩家公开。</span>
           </div>
         </div>
       </div>
@@ -243,6 +245,7 @@
 
 <script src="rules-data.js"></script>
 <script src="monster-data.js"></script>
+<script src="src/dnd/spell-slots.js"></script><script src="src/dnd/character-rules.js"></script><script src="src/dnd/monster-stats.js"></script>
 <script src="bestiary.js"></script>
 <script src="token-size.js"></script>
 <script src="coc-index.js"></script>
@@ -254,16 +257,11 @@
 <script src="exploration.js"></script>
 <script src="dice-motion.js"></script>
 
-<script src="pixel-engine/pixel.js"></script>
-<script src="pixel-engine/tiles.js"></script>
-<script src="pixel-engine/props.js"></script>
-<script src="pixel-engine/sprites.js"></script>
-<script src="pixel-engine/lighting.js"></script>
-<script src="pixel-engine/map-adapter.js"></script>
-<script src="pixel-engine/renderer.js"></script>
-<script src="pixel-engine/desktop.js"></script>
 <script src="play-mode.js"></script><script src="narrative-flow.js"></script>
-<script src="src/shared/state-sync.js"></script><script src="src/narrative/gm-inventory.js"></script><script src="src/narrative/battle.js"></script><script src="app.js"></script>
-<script src="src/shared/wait-room.js"></script><script src="src/shared/room-sharing.js"></script><script src="online.js"></script><script src="src/narrative/stage-catalog.js"></script><script src="src/narrative/stage-modules.js"></script><script src="src/narrative/stage-model.js"></script><script src="src/narrative/narrative-stage.js"></script>
+<script src="src/shared/state-sync.js"></script><script src="src/narrative/gm-inventory.js"></script><script src="src/dnd/table-actions.js"></script><script src="src/dnd/effect-spec.js"></script><script src="src/dnd/initiative-roster.js"></script><script src="src/narrative/story-actions.js"></script><script src="src/narrative/battle.js"></script>
+<script src="src/dnd/terrain.js"></script><script src="src/dnd/creature-senses.js"></script><script src="src/narrative/stage-weather.js"></script><script src="src/dnd/combat-engine.js"></script><script src="src/dnd/pixel-catalog.js"></script><script src="src/dnd/player-catalog.js"></script><script src="app.js"></script>
+<script src="src/shared/wait-room.js"></script><script src="src/shared/room-sharing.js"></script><script src="online.js"></script><script src="src/narrative/stage-catalog.js"></script><script src="src/narrative/stage-modules.js"></script><script src="src/narrative/plan-art.js"></script><script src="src/narrative/npc-catalog.js"></script><script src="src/narrative/direction-catalog.js"></script><script src="assets/vendor/pixi/pixi-8.23.0.min.js"></script><script src="src/narrative/effect-placement.js"></script><script src="src/narrative/stage-particles.js"></script><script src="src/narrative/spell-motion.js"></script><script src="src/narrative/stage-effects.js"></script><script src="src/narrative/stage-kits.js"></script><script src="src/narrative/local-scenes.js"></script><script src="src/narrative/stage-routing.js"></script><script src="src/narrative/stage-doors.js"></script><script src="src/narrative/stage-model.js"></script><script src="src/shared/battle-rules.js"></script><script src="src/shared/narrative-battle-engine.js"></script><script src="src/narrative/stage-combat.js"></script><script src="src/shared/session-battle.js"></script><script src="src/narrative/stage-hazards.js"></script><script src="src/dnd/ability-catalog.js"></script><script src="src/dnd/ability-names.js"></script><script src="src/dnd/ability-reference.js"></script><script src="src/narrative/ability-panel.js"></script><script src="src/narrative/stage-library.js"></script><script src="src/narrative/stage-builder.js"></script><script src="src/narrative/stage-camera.js"></script><script src="src/narrative/combat-sound.js"></script><script src="src/narrative/stage-feedback.js"></script><script src="src/narrative/stage-motion.js"></script><script src="src/narrative/stage-depth.js"></script><script src="src/narrative/table-sight.js"></script><script src="src/narrative/table-display.js"></script><script src="src/narrative/narrative-stage.js"></script>
+<script src="src/shared/session-journal.js"></script><script src="src/shared/speech-input.js"></script><script src="src/shared/tabletop-status.js"></script><script src="src/shared/session-desktop.js"></script>
+<script src="src/shared/session-battle-ui.js"></script>
 </body>
 </html>

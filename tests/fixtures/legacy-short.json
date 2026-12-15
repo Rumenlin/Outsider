@@ -1,0 +1,222 @@
+[
+  {
+    "id": "short-5",
+    "system": "dnd",
+    "title": "渡口失踪",
+    "hook": "渡船没有如期返回，村民请求你们找回船员与药材。",
+    "secret": "一伙逃兵扣留船员，打算换取补给；他们内部对继续劫掠存在分歧。",
+    "scenes": [
+      {
+        "id": "line-5-1",
+        "name": "渡口",
+        "src": "assets/maps/narrative/line-5-1.svg",
+        "description": "你们来到渡口。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "绳索被人为割断。",
+        "connections": [
+          1
+        ]
+      },
+      {
+        "id": "line-5-2",
+        "name": "河岸营地",
+        "src": "assets/maps/narrative/line-5-2.svg",
+        "description": "你们来到河岸营地。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "营地有人愿意交换情报。",
+        "connections": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "line-5-3",
+        "name": "石桥",
+        "src": "assets/maps/narrative/line-5-3.svg",
+        "description": "你们来到石桥。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "桥边车辙通往岗哨。",
+        "connections": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "line-5-4",
+        "name": "废弃岗哨",
+        "src": "assets/maps/narrative/line-5-4.svg",
+        "description": "你们来到废弃岗哨。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "药材和船员仍在，可以谈判、救援或撤退。",
+        "connections": [
+          2
+        ]
+      }
+    ],
+    "minutes": "60–120",
+    "players": "1–6",
+    "guidance": "线索可通过合理调查、交谈或其他合适行动获得；只在有风险、结果不确定时检定。失败应提供代价或新的选择，不把必要线索锁在单次骰点后。战斗与特殊能力按本体系规则裁定。",
+    "ending": "查清起因后，让队伍决定救援、交涉、公开证据或离开；记录未解决的后果。"
+  },
+  {
+    "id": "short-6",
+    "system": "dnd",
+    "title": "钟楼之下",
+    "hook": "小镇钟声在午夜不停，守卫请你们调查旧钟楼。",
+    "secret": "一名学徒启动古老机械为被困同伴发送信号，并非召唤仪式。",
+    "scenes": [
+      {
+        "id": "line-6-1",
+        "name": "市集",
+        "src": "assets/maps/narrative/line-6-1.svg",
+        "description": "你们来到市集。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "居民听到有规律的钟声。",
+        "connections": [
+          1
+        ]
+      },
+      {
+        "id": "line-6-2",
+        "name": "钟楼门厅",
+        "src": "assets/maps/narrative/line-6-2.svg",
+        "description": "你们来到钟楼门厅。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "学徒留下了维修图。",
+        "connections": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "line-6-3",
+        "name": "机械室",
+        "src": "assets/maps/narrative/line-6-3.svg",
+        "description": "你们来到机械室。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "钟声节奏对应求救讯号。",
+        "connections": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "line-6-4",
+        "name": "地下祭室",
+        "src": "assets/maps/narrative/line-6-4.svg",
+        "description": "你们来到地下祭室。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "被困者需要获救，机械可由合适的行动关闭。",
+        "connections": [
+          2
+        ]
+      }
+    ],
+    "minutes": "60–120",
+    "players": "1–6",
+    "guidance": "线索可通过合理调查、交谈或其他合适行动获得；只在有风险、结果不确定时检定。失败应提供代价或新的选择，不把必要线索锁在单次骰点后。战斗与特殊能力按本体系规则裁定。",
+    "ending": "查清起因后，让队伍决定救援、交涉、公开证据或离开；记录未解决的后果。"
+  },
+  {
+    "id": "short-7",
+    "system": "dnd",
+    "title": "林地盟约",
+    "hook": "林地边缘的商路被封锁，请查清巡林人与商队的争执。",
+    "secret": "商队越界采伐，引发守林者扣押货物；各方都希望恢复通行。",
+    "scenes": [
+      {
+        "id": "line-7-1",
+        "name": "林地驿站",
+        "src": "assets/maps/narrative/line-7-1.svg",
+        "description": "你们来到林地驿站。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "货单隐藏了木材来源。",
+        "connections": [
+          1
+        ]
+      },
+      {
+        "id": "line-7-2",
+        "name": "溪边营地",
+        "src": "assets/maps/narrative/line-7-2.svg",
+        "description": "你们来到溪边营地。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "巡林者愿意解释边界。",
+        "connections": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "line-7-3",
+        "name": "古树庭院",
+        "src": "assets/maps/narrative/line-7-3.svg",
+        "description": "你们来到古树庭院。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "被伐树木上有界标。",
+        "connections": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "line-7-4",
+        "name": "石环",
+        "src": "assets/maps/narrative/line-7-4.svg",
+        "description": "你们来到石环。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "可以通过赔偿、归还或新的约定解决争端。",
+        "connections": [
+          2
+        ]
+      }
+    ],
+    "minutes": "60–120",
+    "players": "1–6",
+    "guidance": "线索可通过合理调查、交谈或其他合适行动获得；只在有风险、结果不确定时检定。失败应提供代价或新的选择，不把必要线索锁在单次骰点后。战斗与特殊能力按本体系规则裁定。",
+    "ending": "查清起因后，让队伍决定救援、交涉、公开证据或离开；记录未解决的后果。"
+  },
+  {
+    "id": "short-8",
+    "system": "dnd",
+    "title": "矿井回声",
+    "hook": "矿工听到封闭坑道里的敲击声，请找出声音来源。",
+    "secret": "塌方困住矿工，敲击声来自求救；旧坑道存在危险但并非必须战斗。",
+    "scenes": [
+      {
+        "id": "line-8-1",
+        "name": "矿场入口",
+        "src": "assets/maps/narrative/line-8-1.svg",
+        "description": "你们来到矿场入口。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "工人名单少了两人。",
+        "connections": [
+          1
+        ]
+      },
+      {
+        "id": "line-8-2",
+        "name": "升降房",
+        "src": "assets/maps/narrative/line-8-2.svg",
+        "description": "你们来到升降房。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "备用绳索和维护记录可利用。",
+        "connections": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "line-8-3",
+        "name": "旧坑道",
+        "src": "assets/maps/narrative/line-8-3.svg",
+        "description": "你们来到旧坑道。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "气流说明另有通路。",
+        "connections": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "line-8-4",
+        "name": "避难洞室",
+        "src": "assets/maps/narrative/line-8-4.svg",
+        "description": "你们来到避难洞室。这里的入口、主区域与侧室可供调查，也可以向在场人物询问。",
+        "clue": "被困矿工可获救，危险需由主持按行动裁定。",
+        "connections": [
+          2
+        ]
+      }
+    ],
+    "minutes": "60–120",
+    "players": "1–6",
+    "guidance": "线索可通过合理调查、交谈或其他合适行动获得；只在有风险、结果不确定时检定。失败应提供代价或新的选择，不把必要线索锁在单次骰点后。战斗与特殊能力按本体系规则裁定。",
+    "ending": "查清起因后，让队伍决定救援、交涉、公开证据或离开；记录未解决的后果。"
+  }
+]

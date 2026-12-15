@@ -1,0 +1,10 @@
+{
+  "source": "native-mine-design.png",
+  "file": "native-mine-floor.png",
+  "crop": "90,250,540,360",
+  "size": [
+    1024,
+    683
+  ],
+  "method": "Deterministic minimum-error overlap quilting; single full-map surface without repeating tile joins"
+}

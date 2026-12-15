@@ -1,0 +1,7 @@
+/* Rasterize original editable scene art at the sprite pixel scale. No external art. */
+const fs=require('fs'),path=require('path');
+const {pixelSvg}=require('./pixel-svg.cjs');
+fs.mkdirSync('assets/maps/adventures/source',{recursive:true});for(const name of fs.readdirSync('assets/maps/adventures').filter(n=>n.endsWith('.svg'))){if(process.argv.includes('--native-only')&&!name.startsWith('native-'))continue;const p='assets/maps/adventures/'+name,source=fs.readFileSync(p,'utf8');if(source.includes('style="image-rendering:pixelated" href="data:image/png;base64,'))continue;fs.writeFileSync('assets/maps/adventures/source/'+name,source);fs.writeFileSync(p,pixelSvg(source));}
+const mods=require('../src/narrative/stage-modules'),used=new Set([...require('../tests/fixtures/legacy-public.json'),...require('../server/dnd-scene-pack.json')].flatMap(a=>a.scenes.flatMap(s=>s.stage.elements.map(e=>e.module))));fs.mkdirSync('assets/modules/pixel',{recursive:true});if(!process.argv.includes('--native-only'))for(const m of mods.filter(m=>used.has(m.id))){const original='assets/modules/kit/'+m.id.slice(4)+'.svg';const source=fs.readFileSync(original,'utf8');fs.writeFileSync('assets/modules/pixel/'+path.basename(original),pixelSvg(source,136));}
+console.log(fs.readdirSync('assets/maps/adventures').filter(n=>n.endsWith('.svg')).length+' scene surfaces/previews and '+used.size+' props rendered at sprite pixel scale; vector sources retained.');
+

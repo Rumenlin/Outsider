@@ -1,5 +1,5 @@
 const engine=require('./story-engine'),field=require('../exploration'),{randomInt}=require('crypto');
-const maps=engine.maps(),meta=map=>maps.find(m=>m.src===map?.bg?.src);
+const maps=engine.maps(),meta=map=>require('../src/dnd/terrain').geometry(map)||maps.find(m=>m.src===map?.bg?.src);
 function evidence(seed,title){
  const events=[field.buildEvidence(maps,seed)];
  if(title)events.push(field.buildEvidence(maps,seed,title));
@@ -24,10 +24,10 @@ function script(room,draft,minutes){
   if(story.caseTitle||story.world||Object.keys(story.findings||{}).length||room.state.map.tokens.some(v=>v.kind==='npc'))throw Error('世界已有事件，请在新房间生成');
   story.npcSeed||=room.members[0].uid;
   if(draft.hostMode&&!['human','ai'].includes(draft.hostMode))throw Error('主持方式无效');
-  if(draft.hostMode==='ai'&&!require('./gm-service').available(room.teamApi))throw Error('尚未配置AI主持服务');
+
   
   story.world=field.scriptWorld(maps,draft,story.npcSeed);
-  if(draft.hostMode)story.aiHost={...(story.aiHost||{}),enabled:draft.hostMode==='ai',strictRules:true,allowTravel:false,allowEncounters:false,handledIds:(room.state.messages||[]).filter(m=>m.role!=='gm').map(m=>m.id)};
+  story.aiHost={enabled:false};
   delete story.evidence;
  }
  const playMode=story.world?.draft?.playMode;

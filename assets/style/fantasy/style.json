@@ -1,0 +1,29 @@
+{
+  "status": "approved-by-user",
+  "service": "https://kedaya.ai",
+  "model": "gpt-image-2",
+  "references": [
+    "Original male fighter four-direction sheet",
+    "Original red dragon four-direction sheet"
+  ],
+  "style": [
+    "Detailed fantasy pixel art",
+    "Natural material shadows",
+    "Tactical top-down",
+    "Blue cloth, old gold, worn stone"
+  ],
+  "ruleGeometry": "Existing stage terrain and doors remain authoritative; generated layout is not imported",
+  "materials": [
+    "stone-floor.png",
+    "stone-wall.png",
+    "blue-rug.png"
+  ],
+  "floorMaterial": {
+    "file": "stone-floor-continuous.png",
+    "size": [
+      1024,
+      683
+    ],
+    "method": "Deterministic minimum-error overlap quilting; single full-map surface, no repeating tile joins"
+  }
+}

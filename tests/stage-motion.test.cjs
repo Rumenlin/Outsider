@@ -1,0 +1,3 @@
+const a=require('node:assert/strict'),M=require('../src/narrative/stage-motion');const path=[{x:5,y:5},{x:15,y:5},{x:15,y:20}],r=M.plan(path,5);a.equal(r.total,20);a.deepEqual(M.at(r,0),path[0]);a.deepEqual(M.at(r,.25),{x:10,y:5});a.deepEqual(M.at(r,.75),{x:15,y:12.5});a.deepEqual(M.at(r,1),path[2]);a(r.duration>=280&&r.duration<=2400);const original=JSON.stringify(path);M.at(r,.2);a.equal(JSON.stringify(path),original);console.log('Movement follows each route segment continuously with distance timing and preserves authoritative positions.');
+
+a.equal(M.facing(r,.25),'right');a.equal(M.facing(r,.75),'front');a.equal(M.facing(M.plan([{x:5,y:5},{x:0,y:5}]),1),'left');a.equal(M.facing(M.plan([{x:5,y:5},{x:5,y:0}]),1),'back');

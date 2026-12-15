@@ -1,0 +1,1247 @@
+{
+  "source": "SRD 5.1, Wizards of the Coast, CC BY 4.0",
+  "reference": "https://www.dnd5eapi.co/api/2014/monsters",
+  "monsters": [
+    {
+      "index": "young-red-dragon",
+      "name": "Young Red Dragon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 18
+        }
+      ],
+      "hit_points": 178,
+      "dexterity": 10,
+      "speed": {
+        "walk": "40 ft.",
+        "climb": "40 ft.",
+        "fly": "80 ft."
+      },
+      "challenge_rating": 10,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +10 to hit, reach 10 ft., one target. Hit: 17 (2d10 + 6) piercing damage plus 3 (1d6) fire damage.",
+          "attack_bonus": 10,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+6"
+            },
+            {
+              "damage_type": {
+                "index": "fire",
+                "name": "Fire",
+                "url": "/api/2014/damage-types/fire"
+              },
+              "damage_dice": "1d6"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +10 to hit, reach 5 ft., one target. Hit: 13 (2d6 + 6) slashing damage.",
+          "attack_bonus": 10,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+6"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Fire Breath",
+          "desc": "The dragon exhales fire in a 30-foot cone. Each creature in that area must make a DC 17 Dexterity saving throw, taking 56 (16d6) fire damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "dex",
+              "name": "DEX",
+              "url": "/api/2014/ability-scores/dex"
+            },
+            "dc_value": 17,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "fire",
+                "name": "Fire",
+                "url": "/api/2014/damage-types/fire"
+              },
+              "damage_dice": "16d6"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "young-blue-dragon",
+      "name": "Young Blue Dragon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 18
+        }
+      ],
+      "hit_points": 152,
+      "dexterity": 10,
+      "speed": {
+        "walk": "40 ft.",
+        "burrow": "20 ft.",
+        "fly": "80 ft."
+      },
+      "challenge_rating": 9,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +9 to hit, reach 10 ft., one target. Hit: 16 (2d10 + 5) piercing damage plus 5 (1d10) lightning damage.",
+          "attack_bonus": 9,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+5"
+            },
+            {
+              "damage_type": {
+                "index": "lightning",
+                "name": "Lightning",
+                "url": "/api/2014/damage-types/lightning"
+              },
+              "damage_dice": "1d10"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +9 to hit, reach 5 ft., one target. Hit: 12 (2d6 + 5) slashing damage.",
+          "attack_bonus": 9,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+5"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Lightning Breath",
+          "desc": "The dragon exhales lightning in a 60-foot line that is 5 feet wide. Each creature in that line must make a DC 16 Dexterity saving throw, taking 55 (10d10) lightning damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "dex",
+              "name": "DEX",
+              "url": "/api/2014/ability-scores/dex"
+            },
+            "dc_value": 16,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "lightning",
+                "name": "Lightning",
+                "url": "/api/2014/damage-types/lightning"
+              },
+              "damage_dice": "10d10"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "young-green-dragon",
+      "name": "Young Green Dragon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 18
+        }
+      ],
+      "hit_points": 136,
+      "dexterity": 12,
+      "speed": {
+        "walk": "40 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "challenge_rating": 8,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 10 ft., one target. Hit: 15 (2d10 + 4) piercing damage plus 7 (2d6) poison damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+4"
+            },
+            {
+              "damage_type": {
+                "index": "poison",
+                "name": "Poison",
+                "url": "/api/2014/damage-types/poison"
+              },
+              "damage_dice": "2d6"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Poison Breath",
+          "desc": "The dragon exhales poisonous gas in a 30-foot cone. Each creature in that area must make a DC 14 Constitution saving throw, taking 42 (12d6) poison damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "con",
+              "name": "CON",
+              "url": "/api/2014/ability-scores/con"
+            },
+            "dc_value": 14,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "poison",
+                "name": "Poison",
+                "url": "/api/2014/damage-types/poison"
+              },
+              "damage_dice": "12d6"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "young-black-dragon",
+      "name": "Young Black Dragon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 18
+        }
+      ],
+      "hit_points": 127,
+      "dexterity": 14,
+      "speed": {
+        "walk": "40 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "challenge_rating": 7,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 10 ft., one target. Hit: 15 (2d10 + 4) piercing damage plus 4 (1d8) acid damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+4"
+            },
+            {
+              "damage_type": {
+                "index": "acid",
+                "name": "Acid",
+                "url": "/api/2014/damage-types/acid"
+              },
+              "damage_dice": "1d8"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Acid Breath",
+          "desc": "The dragon exhales acid in a 30-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 49 (11d8) acid damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "dex",
+              "name": "DEX",
+              "url": "/api/2014/ability-scores/dex"
+            },
+            "dc_value": 14,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "acid",
+                "name": "Acid",
+                "url": "/api/2014/damage-types/acid"
+              },
+              "damage_dice": "11d8"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "young-white-dragon",
+      "name": "Young White Dragon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 17
+        }
+      ],
+      "hit_points": 133,
+      "dexterity": 10,
+      "speed": {
+        "walk": "40 ft.",
+        "burrow": "20 ft.",
+        "fly": "80 ft.",
+        "swim": "40 ft."
+      },
+      "challenge_rating": 6,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 10 ft., one target. Hit: 15 (2d10 + 4) piercing damage plus 4 (1d8) cold damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+4"
+            },
+            {
+              "damage_type": {
+                "index": "cold",
+                "name": "Cold",
+                "url": "/api/2014/damage-types/cold"
+              },
+              "damage_dice": "1d8"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Cold Breath",
+          "desc": "The dragon exhales an icy blast in a 30-foot cone. Each creature in that area must make a DC 15 Constitution saving throw, taking 45 (10d8) cold damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "con",
+              "name": "CON",
+              "url": "/api/2014/ability-scores/con"
+            },
+            "dc_value": 15,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "cold",
+                "name": "Cold",
+                "url": "/api/2014/damage-types/cold"
+              },
+              "damage_dice": "10d8"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "adult-red-dragon",
+      "name": "Adult Red Dragon",
+      "size": "Huge",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 19
+        }
+      ],
+      "hit_points": 256,
+      "dexterity": 10,
+      "speed": {
+        "walk": "40 ft.",
+        "climb": "40 ft.",
+        "fly": "80 ft."
+      },
+      "challenge_rating": 17,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+          "actions": [
+            {
+              "action_name": "Frightful Presence",
+              "count": "1",
+              "type": "ability"
+            },
+            {
+              "action_name": "Bite",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claw",
+              "count": "2",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +14 to hit, reach 10 ft., one target. Hit: 19 (2d10 + 8) piercing damage plus 7 (2d6) fire damage.",
+          "attack_bonus": 14,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d10+8"
+            },
+            {
+              "damage_type": {
+                "index": "fire",
+                "name": "Fire",
+                "url": "/api/2014/damage-types/fire"
+              },
+              "damage_dice": "2d6"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claw",
+          "desc": "Melee Weapon Attack: +14 to hit, reach 5 ft., one target. Hit: 15 (2d6 + 8) slashing damage.",
+          "attack_bonus": 14,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+8"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Tail",
+          "desc": "Melee Weapon Attack: +14 to hit, reach 15 ft., one target. Hit: 17 (2d8 + 8) bludgeoning damage.",
+          "attack_bonus": 14,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "bludgeoning",
+                "name": "Bludgeoning",
+                "url": "/api/2014/damage-types/bludgeoning"
+              },
+              "damage_dice": "2d8+8"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "damage": [],
+          "name": "Frightful Presence",
+          "desc": "Each creature of the dragon's choice that is within 120 ft. of the dragon and aware of it must succeed on a DC 19 Wisdom saving throw or become frightened for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a creature's saving throw is successful or the effect ends for it, the creature is immune to the dragon's Frightful Presence for the next 24 hours.",
+          "dc": {
+            "dc_type": {
+              "index": "wis",
+              "name": "WIS",
+              "url": "/api/2014/ability-scores/wis"
+            },
+            "dc_value": 19,
+            "success_type": "none"
+          },
+          "actions": []
+        },
+        {
+          "name": "Fire Breath",
+          "desc": "The dragon exhales fire in a 60-foot cone. Each creature in that area must make a DC 21 Dexterity saving throw, taking 63 (18d6) fire damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "dex",
+              "name": "DEX",
+              "url": "/api/2014/ability-scores/dex"
+            },
+            "dc_value": 21,
+            "success_type": "none"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "fire",
+                "name": "Fire",
+                "url": "/api/2014/damage-types/fire"
+              },
+              "damage_dice": "18d6"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "wyvern",
+      "name": "Wyvern",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 13
+        }
+      ],
+      "hit_points": 110,
+      "dexterity": 10,
+      "speed": {
+        "walk": "20 ft.",
+        "fly": "80 ft."
+      },
+      "challenge_rating": 6,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "action_options",
+          "desc": "The wyvern makes two attacks: one with its bite and one with its stinger. While flying, it can use its claws in place of one other attack.",
+          "action_options": {
+            "choose": 1,
+            "type": "action",
+            "from": {
+              "option_set_type": "options_array",
+              "options": [
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Bite",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Stinger",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                },
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Bite",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Claws",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                },
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Stinger",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Claws",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "actions": []
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 10 ft., one creature. Hit: 11 (2d6 + 4) piercing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claws",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d8+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Stinger",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 10 ft., one creature. Hit: 11 (2d6 + 4) piercing damage. The target must make a DC 15 Constitution saving throw, taking 24 (7d6) poison damage on a failed save, or half as much damage on a successful one.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "griffon",
+      "name": "Griffon",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "dex",
+          "value": 12
+        }
+      ],
+      "hit_points": 59,
+      "dexterity": 15,
+      "speed": {
+        "walk": "30 ft.",
+        "fly": "80 ft."
+      },
+      "challenge_rating": 2,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The griffon makes two attacks: one with its beak and one with its claws.",
+          "actions": [
+            {
+              "action_name": "Beak",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claws",
+              "count": "1",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Beak",
+          "desc": "Melee Weapon Attack: +6 to hit, reach 5 ft., one target. Hit: 8 (1d8 + 4) piercing damage.",
+          "attack_bonus": 6,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "1d8+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claws",
+          "desc": "Melee Weapon Attack: +6 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "attack_bonus": 6,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "owlbear",
+      "name": "Owlbear",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 13
+        }
+      ],
+      "hit_points": 59,
+      "dexterity": 12,
+      "speed": {
+        "walk": "40 ft."
+      },
+      "challenge_rating": 3,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The owlbear makes two attacks: one with its beak and one with its claws.",
+          "actions": [
+            {
+              "action_name": "Beak",
+              "count": "1",
+              "type": "melee"
+            },
+            {
+              "action_name": "Claws",
+              "count": "1",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Beak",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one creature. Hit: 10 (1d10 + 5) piercing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "1d10+5"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claws",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 14 (2d8 + 5) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d8+5"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "minotaur",
+      "name": "Minotaur",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 14
+        }
+      ],
+      "hit_points": 76,
+      "dexterity": 11,
+      "speed": {
+        "walk": "40 ft."
+      },
+      "challenge_rating": 3,
+      "actions": [
+        {
+          "name": "Greataxe",
+          "desc": "Melee Weapon Attack: +6 to hit, reach 5 ft., one target. Hit: 17 (2d12 + 4) slashing damage.",
+          "attack_bonus": 6,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d12+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Gore",
+          "desc": "Melee Weapon Attack: +6 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) piercing damage.",
+          "attack_bonus": 6,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d8+4"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "chimera",
+      "name": "Chimera",
+      "size": "Large",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 14
+        }
+      ],
+      "hit_points": 114,
+      "dexterity": 11,
+      "speed": {
+        "walk": "30 ft.",
+        "fly": "60 ft."
+      },
+      "challenge_rating": 6,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "action_options",
+          "desc": "The chimera makes three attacks: one with its bite, one with its horns, and one with its claws. When its fire breath is available, it can use the breath in place of its bite or horns.",
+          "action_options": {
+            "choose": 1,
+            "type": "action",
+            "from": {
+              "option_set_type": "options_array",
+              "options": [
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Bite",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Horns",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Claws",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                },
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Fire Breath",
+                      "count": 1,
+                      "type": "ability"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Horns",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Claws",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                },
+                {
+                  "option_type": "multiple",
+                  "items": [
+                    {
+                      "option_type": "action",
+                      "action_name": "Bite",
+                      "count": 1,
+                      "type": "melee"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Fire Breath",
+                      "count": 1,
+                      "type": "ability"
+                    },
+                    {
+                      "option_type": "action",
+                      "action_name": "Claws",
+                      "count": 1,
+                      "type": "melee"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "actions": []
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) piercing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Horns",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 10 (1d12 + 4) bludgeoning damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "bludgeoning",
+                "name": "Bludgeoning",
+                "url": "/api/2014/damage-types/bludgeoning"
+              },
+              "damage_dice": "1d12+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Claws",
+          "desc": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "attack_bonus": 7,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "slashing",
+                "name": "Slashing",
+                "url": "/api/2014/damage-types/slashing"
+              },
+              "damage_dice": "2d6+4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "name": "Fire Breath",
+          "desc": "The dragon head exhales fire in a 15-foot cone. Each creature in that area must make a DC 15 Dexterity saving throw, taking 31 (7d8) fire damage on a failed save, or half as much damage on a successful one.",
+          "usage": {
+            "type": "recharge on roll",
+            "dice": "1d6",
+            "min_value": 5
+          },
+          "dc": {
+            "dc_type": {
+              "index": "dex",
+              "name": "DEX",
+              "url": "/api/2014/ability-scores/dex"
+            },
+            "dc_value": 15,
+            "success_type": "half"
+          },
+          "damage": [
+            {
+              "damage_type": {
+                "index": "fire",
+                "name": "Fire",
+                "url": "/api/2014/damage-types/fire"
+              },
+              "damage_dice": "7d8"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    },
+    {
+      "index": "hydra",
+      "name": "Hydra",
+      "size": "Huge",
+      "armor_class": [
+        {
+          "type": "natural",
+          "value": 15
+        }
+      ],
+      "hit_points": 172,
+      "dexterity": 12,
+      "speed": {
+        "walk": "30 ft.",
+        "swim": "30 ft."
+      },
+      "challenge_rating": 8,
+      "actions": [
+        {
+          "damage": [],
+          "name": "Multiattack",
+          "multiattack_type": "actions",
+          "desc": "The hydra makes as many bite attacks as it has heads.",
+          "actions": [
+            {
+              "action_name": "Bite",
+              "count": "Number of Heads",
+              "type": "melee"
+            }
+          ]
+        },
+        {
+          "name": "Bite",
+          "desc": "Melee Weapon Attack: +8 to hit, reach 10 ft., one target. Hit: 10 (1d10 + 5) piercing damage.",
+          "attack_bonus": 8,
+          "damage": [
+            {
+              "damage_type": {
+                "index": "piercing",
+                "name": "Piercing",
+                "url": "/api/2014/damage-types/piercing"
+              },
+              "damage_dice": "1d10+5"
+            }
+          ],
+          "actions": []
+        }
+      ]
+    }
+  ]
+}

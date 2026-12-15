@@ -1,0 +1,10 @@
+{
+  "source": "native-frontier-design.png",
+  "file": "native-frontier-floor.png",
+  "crop": "540,420,996,660",
+  "size": [
+    1024,
+    683
+  ],
+  "method": "Deterministic minimum-error overlap quilting; single full-map surface without repeating tile joins"
+}
